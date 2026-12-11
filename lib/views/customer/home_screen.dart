@@ -10,12 +10,14 @@ import '../auth/widgets/book_card.dart';
 class HomeScreen extends StatefulWidget {
   final Set<int> favoriteBookIds;
   final int cartCount;
+  final VoidCallback onCartPressed;
 
   final ValueChanged<BookModel> onFavoritePressed;
   final ValueChanged<BookModel> onBookPressed;
 
   const HomeScreen({
     super.key,
+    required this.onCartPressed,
     required this.favoriteBookIds,
     required this.cartCount,
     required this.onFavoritePressed,
@@ -186,7 +188,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 icon: Icons.shopping_bag_outlined,
                 count: widget.cartCount,
                 tooltip: AppStrings.cart,
-                onPressed: () {},
+                onPressed: widget.onCartPressed,
               ),
             ],
           ),

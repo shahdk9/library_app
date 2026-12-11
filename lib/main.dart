@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:library_app/views/auth/welcome_screen.dart';
+import 'package:library_app/views/customer/book_details_screen.dart';
 
 import 'core/theme/app_theme.dart';
 import 'core/theme/app_strings.dart';

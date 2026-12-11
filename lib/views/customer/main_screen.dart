@@ -1,12 +1,17 @@
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_strings.dart';
 import '../../models/book_model.dart';
+import '../../models/cart_item_model.dart';
+import '../../models/order_model.dart';
 
 import 'home_screen.dart';
 import 'favourite_screen.dart';
 import 'book_details_screen.dart';
+import 'cart_screen.dart';
+import 'checkout_screen.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -20,7 +25,9 @@ class _MainScreenState extends State<MainScreen> {
 
   final Set<int> favoriteBookIds = {};
 
-  int cartCount = 0;
+  final List<CartItemModel> cartItems = [];
+
+  final List<OrderModel> orders = [];
 
   void toggleFavorite(BookModel book) {
     setState(() {
@@ -46,19 +53,83 @@ class _MainScreenState extends State<MainScreen> {
 
     if (selectedQuantity != null) {
       setState(() {
-        cartCount += selectedQuantity;
+        final existingIndex = cartItems.indexWhere(
+          (item) => item.bookId == book.id,
+        );
+
+        if (existingIndex != -1) {
+          cartItems[existingIndex].quantity += selectedQuantity;
+        } else {
+          cartItems.add(
+            CartItemModel(
+              book: book,
+              quantity: selectedQuantity,
+            ),
+          );
+        }
       });
+    }
+  }
+
+  void openCart() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CartScreen(
+          cartItems: cartItems,
+          onRemove: (item) {
+            setState(() {
+              cartItems.remove(item);
+            });
+          },
+          onContinueOrder: openCheckout,
+        ),
+      ),
+    );
+  }
+
+  Future<void> openCheckout() async {
+    final order = await Navigator.push<OrderModel>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CheckoutScreen(
+          cartItems: cartItems,
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+
+    if (order != null) {
+      setState(() {
+        orders.add(order);
+        cartItems.clear();
+      });
+
+      Navigator.pop(context);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppStrings.orderSuccess),
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final cartCount = cartItems.fold<int>(
+      0,
+      (sum, item) => sum + item.quantity,
+    );
+
     final pages = [
       HomeScreen(
         favoriteBookIds: favoriteBookIds,
         cartCount: cartCount,
         onFavoritePressed: toggleFavorite,
         onBookPressed: openBookDetails,
+        onCartPressed: openCart,
       ),
 
       Center(
@@ -86,11 +157,8 @@ class _MainScreenState extends State<MainScreen> {
 
         bottomNavigationBar: NavigationBar(
           selectedIndex: selectedIndex,
-
           backgroundColor: AppColors.surface,
-
           indicatorColor: AppColors.primary,
-
           height: 70,
 
           onDestinationSelected: (index) {
