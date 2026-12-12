@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -62,23 +61,81 @@ class OrdersScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(AppStrings.myOrders),
-        centerTitle: true,
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.textOnDark,
-      ),
-      body: orders.isEmpty
-          ? _buildEmptyOrders()
-          : ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: orders.length,
-              itemBuilder: (context, index) {
-                final order = orders[orders.length - 1 - index];
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildHeader(context),
 
-                return _buildOrderCard(order);
-              },
+            Expanded(
+              child: orders.isEmpty
+                  ? _buildEmptyOrders()
+                  : ListView.builder(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: orders.length,
+                      itemBuilder: (context, index) {
+                        final order =
+                            orders[orders.length - 1 - index];
+
+                        return _buildOrderCard(order);
+                      },
+                    ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+      decoration: const BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: BorderRadius.vertical(
+          bottom: Radius.circular(30),
+        ),
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: AppStrings.isArabic
+                ? MainAxisAlignment.end
+                : MainAxisAlignment.start,
+            children: [
+              IconButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                },
+                icon: Icon(
+                  AppStrings.isArabic
+                      ? Icons.arrow_forward
+                      : Icons.arrow_back,
+                  color: AppColors.gold,
+                  size: 26,
+                ),
+              ),
+            ],
+          ),
+
+          const Icon(
+            Icons.receipt_long_outlined,
+            size: 42,
+            color: AppColors.textOnDark,
+          ),
+
+          const SizedBox(height: 12),
+
+          Text(
+            AppStrings.myOrders,
+            style: const TextStyle(
+              color: AppColors.textOnDark,
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -94,7 +151,9 @@ class OrdersScreen extends StatelessWidget {
               size: 80,
               color: AppColors.primary,
             ),
+
             const SizedBox(height: 16),
+
             Text(
               AppStrings.noOrders,
               style: const TextStyle(
@@ -260,7 +319,6 @@ class OrdersScreen extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Book image
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: item.book.image != null &&
@@ -279,7 +337,6 @@ class OrdersScreen extends StatelessWidget {
 
           const SizedBox(width: 12),
 
-          // Book information
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

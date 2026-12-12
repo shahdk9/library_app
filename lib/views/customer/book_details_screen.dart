@@ -51,9 +51,13 @@ class _BookDetailsScreenState
       child: Scaffold(
         backgroundColor: AppColors.background,
 
-        appBar: AppBar(
-          title: Text(AppStrings.bookDetails),
-        ),
+       appBar: AppBar(
+  title: Text(AppStrings.bookDetails),
+  backgroundColor: AppColors.primary,
+  iconTheme: const IconThemeData(
+    color: AppColors.textOnDark,
+  ),
+),
 
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(20),

@@ -33,11 +33,15 @@ class _CartScreenState extends State<CartScreen> {
       textDirection: AppStrings.textDirection,
       child: Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(
-          title: Text(AppStrings.cart),
-          backgroundColor: AppColors.primary,
-          foregroundColor: AppColors.textOnDark,
-        ),
+               appBar: AppBar(
+               title: Text(AppStrings.cart),
+               backgroundColor: AppColors.primary,
+                foregroundColor: AppColors.textOnDark,
+                iconTheme: const IconThemeData(
+               color: Color(0xFFFFD54F),
+               size: 28,
+  ),
+),
         body: widget.cartItems.isEmpty
             ? Center(
                 child: Text(

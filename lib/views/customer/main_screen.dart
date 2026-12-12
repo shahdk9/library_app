@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import 'orders_screen.dart';
@@ -13,6 +12,8 @@ import 'favourite_screen.dart';
 import 'book_details_screen.dart';
 import 'cart_screen.dart';
 import 'checkout_screen.dart';
+import 'profile_screen.dart';
+import 'notifications_screen.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -25,11 +26,8 @@ class _MainScreenState extends State<MainScreen> {
   int selectedIndex = 0;
 
   final Set<int> favoriteBookIds = {};
-
   final List<CartItemModel> cartItems = [];
-
   final List<OrderModel> orders = [];
-  int nextOrderId = 1;
 
   void toggleFavorite(BookModel book) {
     setState(() {
@@ -45,9 +43,7 @@ class _MainScreenState extends State<MainScreen> {
     final selectedQuantity = await Navigator.push<int>(
       context,
       MaterialPageRoute(
-        builder: (context) => BookDetailsScreen(
-          book: book,
-        ),
+        builder: (context) => BookDetailsScreen(book: book),
       ),
     );
 
@@ -90,6 +86,39 @@ class _MainScreenState extends State<MainScreen> {
     );
   }
 
+  void openOrders() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => OrdersScreen(
+          orders: orders,
+        ),
+      ),
+    );
+  }
+
+  void openNotifications() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const NotificationsScreen(),
+      ),
+    );
+  }
+
+  void openFavorites() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => FavoritesScreen(
+          favoriteBookIds: favoriteBookIds,
+          onFavoritePressed: toggleFavorite,
+          onBookPressed: openBookDetails,
+        ),
+      ),
+    );
+  }
+
   Future<void> openCheckout() async {
     final order = await Navigator.push<OrderModel>(
       context,
@@ -103,20 +132,18 @@ class _MainScreenState extends State<MainScreen> {
     if (!mounted) return;
 
     if (order != null) {
-final numberedOrder = OrderModel(
-  id: orders.length + 1,
-  userId: order.userId,
-  items: order.items,
-  orderDate: order.orderDate,
-  location: order.location,
-  paymentMethod: order.paymentMethod,
-  status: order.status,
-  paymentStatus: order.paymentStatus,
-);
-      // Calculate total requested quantity for each book
-      final Map<int, int> requestedQuantities = {};
+      final numberedOrder = OrderModel(
+        id: orders.length + 1,
+        userId: order.userId,
+        items: order.items,
+        orderDate: order.orderDate,
+        location: order.location,
+        paymentMethod: order.paymentMethod,
+        status: order.status,
+        paymentStatus: order.paymentStatus,
+      );
 
-      // Keep a reference to each book
+      final Map<int, int> requestedQuantities = {};
       final Map<int, BookModel> books = {};
 
       for (var item in order.items) {
@@ -129,11 +156,9 @@ final numberedOrder = OrderModel(
         books[item.book.id] = item.book;
       }
 
-      // Check if enough copies are available
       final bool hasEnoughStock =
           requestedQuantities.entries.every((entry) {
         final book = books[entry.key]!;
-
         return entry.value <= book.quantity;
       });
 
@@ -150,22 +175,15 @@ final numberedOrder = OrderModel(
       }
 
       setState(() {
-
-        // Decrease available stock
         for (var entry in requestedQuantities.entries) {
           final book = books[entry.key]!;
-
           book.quantity -= entry.value;
         }
 
-        // Add confirmed order
         orders.add(numberedOrder);
-
-        // Clear cart
         cartItems.clear();
       });
 
-      // Close CartScreen
       Navigator.pop(context);
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -190,20 +208,17 @@ final numberedOrder = OrderModel(
         onFavoritePressed: toggleFavorite,
         onBookPressed: openBookDetails,
         onCartPressed: openCart,
+        onNotificationsPressed: openNotifications,
       ),
 
-      OrdersScreen(
-        orders: orders,
-      ),
-
-      FavoritesScreen(
-        favoriteBookIds: favoriteBookIds,
-        onFavoritePressed: toggleFavorite,
-        onBookPressed: openBookDetails,
-      ),
-
-      Center(
-        child: Text(AppStrings.profile),
+      ProfileScreen(
+        onOrdersPressed: openOrders,
+        onFavoritesPressed: openFavorites,
+        onLanguagePressed: () {
+          setState(() {
+            AppStrings.toggleLanguage();
+          });
+        },
       ),
     ];
 
@@ -235,30 +250,6 @@ final numberedOrder = OrderModel(
               ),
               selectedIcon: Icon(
                 Icons.home,
-                color: AppColors.textOnDark,
-              ),
-              label: '',
-            ),
-
-            NavigationDestination(
-              icon: Icon(
-                Icons.receipt_long_outlined,
-                color: AppColors.primary,
-              ),
-              selectedIcon: Icon(
-                Icons.receipt_long,
-                color: AppColors.textOnDark,
-              ),
-              label: '',
-            ),
-
-            NavigationDestination(
-              icon: Icon(
-                Icons.favorite_border,
-                color: AppColors.primary,
-              ),
-              selectedIcon: Icon(
-                Icons.favorite,
                 color: AppColors.textOnDark,
               ),
               label: '',

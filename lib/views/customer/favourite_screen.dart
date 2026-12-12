@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -106,7 +107,7 @@ class FavoritesScreen extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(
-        20, 28, 20, 32,
+        20, 16, 20, 32,
       ),
       decoration: const BoxDecoration(
         color: AppColors.primary,
@@ -116,6 +117,26 @@ class FavoritesScreen extends StatelessWidget {
       ),
       child: Column(
         children: [
+          Row(
+            mainAxisAlignment: AppStrings.isArabic
+                ? MainAxisAlignment.end
+                : MainAxisAlignment.start,
+            children: [
+              IconButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                },
+                icon: Icon(
+                  AppStrings.isArabic
+                      ? Icons.arrow_forward
+                      : Icons.arrow_back,
+                  color: AppColors.textOnDark,
+                  size: 26,
+                ),
+              ),
+            ],
+          ),
+
           const Icon(
             Icons.favorite_border,
             size: 42,
