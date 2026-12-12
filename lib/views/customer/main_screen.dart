@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'orders_screen.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_strings.dart';
 import '../../models/book_model.dart';
@@ -28,6 +29,7 @@ class _MainScreenState extends State<MainScreen> {
   final List<CartItemModel> cartItems = [];
 
   final List<OrderModel> orders = [];
+  int nextOrderId = 1;
 
   void toggleFavorite(BookModel book) {
     setState(() {
@@ -101,11 +103,69 @@ class _MainScreenState extends State<MainScreen> {
     if (!mounted) return;
 
     if (order != null) {
+final numberedOrder = OrderModel(
+  id: orders.length + 1,
+  userId: order.userId,
+  items: order.items,
+  orderDate: order.orderDate,
+  location: order.location,
+  paymentMethod: order.paymentMethod,
+  status: order.status,
+  paymentStatus: order.paymentStatus,
+);
+      // Calculate total requested quantity for each book
+      final Map<int, int> requestedQuantities = {};
+
+      // Keep a reference to each book
+      final Map<int, BookModel> books = {};
+
+      for (var item in order.items) {
+        requestedQuantities.update(
+          item.book.id,
+          (quantity) => quantity + item.quantity,
+          ifAbsent: () => item.quantity,
+        );
+
+        books[item.book.id] = item.book;
+      }
+
+      // Check if enough copies are available
+      final bool hasEnoughStock =
+          requestedQuantities.entries.every((entry) {
+        final book = books[entry.key]!;
+
+        return entry.value <= book.quantity;
+      });
+
+      if (!hasEnoughStock) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'عذراً، الكمية المطلوبة من بعض الكتب غير متوفرة.',
+            ),
+          ),
+        );
+
+        return;
+      }
+
       setState(() {
-        orders.add(order);
+
+        // Decrease available stock
+        for (var entry in requestedQuantities.entries) {
+          final book = books[entry.key]!;
+
+          book.quantity -= entry.value;
+        }
+
+        // Add confirmed order
+        orders.add(numberedOrder);
+
+        // Clear cart
         cartItems.clear();
       });
 
+      // Close CartScreen
       Navigator.pop(context);
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -132,8 +192,8 @@ class _MainScreenState extends State<MainScreen> {
         onCartPressed: openCart,
       ),
 
-      Center(
-        child: Text(AppStrings.myOrders),
+      OrdersScreen(
+        orders: orders,
       ),
 
       FavoritesScreen(

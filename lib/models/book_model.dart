@@ -5,12 +5,12 @@ class BookModel {
   final String name;
   final String author;
   final CategoryModel category;
-  final int quantity;
+  int quantity;
   final double price;
   final String description;
   final String? image;
 
-  const BookModel({
+   BookModel({
     required this.id,
     required this.name,
     required this.author,

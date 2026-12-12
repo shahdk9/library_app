@@ -25,7 +25,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final TextEditingController locationController =
       TextEditingController();
 
-  DateTime? selectedDueDate;
+  
   PaymentMethod selectedPaymentMethod =
       PaymentMethod.cashOnDelivery;
 
@@ -36,47 +36,63 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  Future<void> selectDueDate() async {
-    final date = await showDatePicker(
-      context: context,
-      initialDate: DateTime.now().add(
-        const Duration(days: 1),
+  Future<void> selectDueDate(CartItemModel item) async {
+  final today = DateTime.now();
+
+  final date = await showDatePicker(
+    context: context,
+    initialDate: item.dueDate ?? today.add(
+      const Duration(days: 1),
+    ),
+    firstDate: today,
+    lastDate: today.add(
+      const Duration(days: 365),
+    ),
+  );
+
+  if (date != null) {
+    setState(() {
+      item.dueDate = date;
+    });
+  }
+}
+
+  void confirmOrder() {
+   if (locationController.text.trim().isEmpty ||
+    widget.cartItems.any((item) => item.dueDate == null)) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(
+        locationController.text.trim().isEmpty
+            ? AppStrings.deliveryLocation
+            : AppStrings.returnDateRequired,
       ),
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(
-        const Duration(days: 365),
+    ),
+  );
+  return;
+}
+// Check available stock
+for (var item in widget.cartItems) {
+  if (item.quantity > item.book.quantity) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'الكمية المطلوبة من ${item.book.name} غير متوفرة. '
+          'الكمية المتاحة: ${item.book.quantity}',
+        ),
       ),
     );
 
-    if (date != null) {
-      setState(() {
-        selectedDueDate = date;
-      });
-    }
+    return;
   }
-
-  void confirmOrder() {
-    if (locationController.text.trim().isEmpty ||
-        selectedDueDate == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            locationController.text.trim().isEmpty
-                ? AppStrings.deliveryLocation
-                : AppStrings.returnDateRequired,
-          ),
-        ),
-      );
-      return;
-    }
-
+}
     final order = OrderModel(
       userId: 1,
       items: widget.cartItems.map((item) {
         return OrderItemModel(
           book: item.book,
           quantity: item.quantity,
-          dueDate: selectedDueDate!,
+          dueDate: item.dueDate!,
         );
       }).toList(),
       orderDate: DateTime.now(),
@@ -126,23 +142,50 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
               const SizedBox(height: 25),
 
-              Text(
-                AppStrings.returnDate,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 10),
+             Text(
+  AppStrings.returnDate,
+  style: const TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.bold,
+  ),
+),
 
-              OutlinedButton(
-                onPressed: selectDueDate,
-                child: Text(
-                  selectedDueDate == null
-                      ? AppStrings.selectReturnDate
-                      : '${selectedDueDate!.day}/${selectedDueDate!.month}/${selectedDueDate!.year}',
-                ),
-              ),
+const SizedBox(height: 10),
+
+...widget.cartItems.map((item) {
+  return Card(
+    margin: const EdgeInsets.only(bottom: 12),
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            item.book.name,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 15,
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          OutlinedButton.icon(
+            onPressed: () => selectDueDate(item),
+            icon: const Icon(Icons.calendar_month),
+            label: Text(
+              item.dueDate == null
+                  ? AppStrings.selectReturnDate
+                  : '${item.dueDate!.day}/${item.dueDate!.month}/${item.dueDate!.year}',
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}),
+
+const SizedBox(height: 25),
 
               const SizedBox(height: 25),
 
