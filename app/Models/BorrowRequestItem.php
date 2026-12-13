@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class BorrowRequestItem extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'borrow_request_id',
+        'book_id',
+        'due_date',
+        'quantity',
+        'unit_price',
+        'returned_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'due_date' => 'date',
+            'returned_at' => 'datetime',
+            'unit_price' => 'decimal:2',
+        ];
+    }
+
+    public function borrowRequest(): BelongsTo
+    {
+        return $this->belongsTo(BorrowRequest::class);
+    }
+
+    public function book(): BelongsTo
+    {
+        return $this->belongsTo(Book::class);
+    }
+}

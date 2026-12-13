@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Policies;
+
+use App\Models\BorrowRequest;
+use App\Models\User;
+
+class BorrowRequestPolicy
+{
+    /**
+     * Determine whether the user can view any models.
+     */
+    public function viewAny(User $user): bool
+    {
+        return false;
+    }
+
+    /**
+     * Determine whether the user can view the model.
+     */
+    public function view(User $user, BorrowRequest $borrowRequest): bool
+    {
+        return $user->role === 'admin'
+            || $borrowRequest->user_id === $user->id;
+    }
+
+    /**
+     * Determine whether the user can create models.
+     */
+    public function create(User $user): bool
+    {
+        return false;
+    }
+
+    /**
+     * Determine whether the user can update the model.
+     */
+    public function updateStatus(
+        User $user,
+        BorrowRequest $borrowRequest,
+        string $status
+    ): bool {
+
+        if ($borrowRequest->status !== 'preparing') {
+            return false;
+        }
+
+        if ($status === 'sent') {
+            return $user->role === 'admin'
+                && $borrowRequest->payment_status === 'paid';
+        }
+
+        if ($status === 'cancelled') {
+            return $user->role === 'admin'
+                || $borrowRequest->user_id === $user->id;
+        }
+
+        return false;
+    }
+
+    public function initiatePayment(
+        User $user,
+        BorrowRequest $borrowRequest
+    ): bool {
+        return $borrowRequest->user_id === $user->id
+            && $borrowRequest->status === 'preparing'
+            && $borrowRequest->payment_status === 'unpaid';
+    }
+
+    /**
+     * Determine whether the user can delete the model.
+     */
+    public function delete(User $user, BorrowRequest $borrowRequest): bool
+    {
+        return false;
+    }
+
+    /**
+     * Determine whether the user can restore the model.
+     */
+    public function restore(User $user, BorrowRequest $borrowRequest): bool
+    {
+        return false;
+    }
+
+    /**
+     * Determine whether the user can permanently delete the model.
+     */
+    public function forceDelete(User $user, BorrowRequest $borrowRequest): bool
+    {
+        return false;
+    }
+
+    public function confirmReceipt(User $user, BorrowRequest $borrowRequest): bool
+    {
+        return $borrowRequest->user_id === $user->id
+            && $borrowRequest->status === 'sent';
+    }
+}
