@@ -20,7 +20,7 @@ class BorrowRequestPolicy
      */
     public function view(User $user, BorrowRequest $borrowRequest): bool
     {
-        return $user->role === 'admin'
+        return $user->role === 'owner'
             || $borrowRequest->user_id === $user->id;
     }
 
@@ -46,12 +46,12 @@ class BorrowRequestPolicy
         }
 
         if ($status === 'sent') {
-            return $user->role === 'admin'
+            return $user->role === 'owner'
                 && $borrowRequest->payment_status === 'paid';
         }
 
         if ($status === 'cancelled') {
-            return $user->role === 'admin'
+            return $user->role === 'owner'
                 || $borrowRequest->user_id === $user->id;
         }
 

@@ -25,12 +25,13 @@ class StoreBookRequest extends FormRequest
     return [
         'name'        => 'required|string|max:255',
         'author'      => 'required|string|max:255',
-        'pages'       => 'required|integer|min:1',
-        'description' => 'nullable|string',
+        'pages'       => 'nullable|integer|min:1',
+        'description_ar' => 'nullable|string',
+        'description_en' => 'nullable|string',
         'price'       => 'required|numeric|min:0',
         'quantity'    => 'required|integer|min:0',
         'category_id' => 'required|exists:categories,id',
-        'image'       => 'required|image|mimes:jpg,jpeg,png,webp|max:2048',
+        'image'       => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
     ];
 }
 }

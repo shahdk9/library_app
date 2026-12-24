@@ -19,12 +19,15 @@ class BookResource extends JsonResource
         'name'        => $this->name,
         'author'      => $this->author,
         'pages'       => $this->pages,
-        'description' => $this->description,
+        'description_ar' => $this->description_ar,
+        'description_en' => $this->description_en,
         'price'       => $this->price,
+        'quantity'    => $this->quantity,
 
         'category'    => [
             'id'      => $this->category->id,
-            'name'    => $this->category->name,
+            'name_ar' => $this->category->name_ar,
+            'name_en' => $this->category->name_en,
         ],
 
         'created_at'  => $this->created_at,

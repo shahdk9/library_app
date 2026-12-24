@@ -15,9 +15,11 @@ class Book extends Model
         'category_id',
         'name',
         'author',
+        'pages',
         'quantity',
         'price',
-        'describtion',
+        'description_ar',
+        'description_en',
         'image',
     ];
 

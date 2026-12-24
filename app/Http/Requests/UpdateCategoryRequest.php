@@ -25,7 +25,8 @@ class UpdateCategoryRequest extends FormRequest
          $categoryId = $this->route('category')->id;
                 
         return [
-             'name' => 'required|string|max:255|unique:categories,name,'.$categoryId,
+            'name_ar' => 'sometimes|required|string|max:255|unique:categories,name_ar,'.$categoryId,
+            'name_en' => 'sometimes|required|string|max:255|unique:categories,name_en,'.$categoryId,
         ];
     }
 }

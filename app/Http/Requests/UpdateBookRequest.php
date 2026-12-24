@@ -25,8 +25,9 @@ class UpdateBookRequest extends FormRequest
     return [
         'name'        => 'sometimes|required|string|max:255',
         'author'      => 'sometimes|required|string|max:255',
-        'pages'       => 'sometimes|required|integer|min:1',
-        'description' => 'sometimes|nullable|string',
+        'pages'       => 'sometimes|nullable|integer|min:1',
+        'description_ar' => 'sometimes|nullable|string',
+        'description_en' => 'sometimes|nullable|string',
         'price'       => 'sometimes|required|numeric|min:0',
         'quantity'    => 'sometimes|required|integer|min:0',
         'category_id' => 'sometimes|required|exists:categories,id',

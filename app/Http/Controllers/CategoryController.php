@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\storeCategoryRequest;
+use App\Http\Requests\StoreCategoryRequest;
 use App\Http\Requests\UpdateCategoryRequest;
 use App\Http\Resources\CategoryResource;
 use App\Models\Category;
@@ -17,7 +17,7 @@ class CategoryController extends Controller
         return CategoryResource::collection($categories);
     }
 
-    public function store(storeCategoryRequest $request)
+    public function store(StoreCategoryRequest $request)
     {
         $validated = $request->validated();
 
@@ -52,7 +52,6 @@ class CategoryController extends Controller
     {
         if ($category->books()->exists()) {
             return response()->json([
-                'status'  =>false,
                 'message' => 'A category containing books cannot be deleted. Please move the books first.',
             ], 409);
         }
@@ -60,7 +59,6 @@ class CategoryController extends Controller
         $category->delete();
 
         return response()->json([
-            'status'  =>true,
             'message' => 'The category has been deleted successfully.',
         ], 200);
     }

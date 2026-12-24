@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'textbee' => [
+        'key' => env('TEXTBEE_API_KEY'),
+    ],
+
 ];

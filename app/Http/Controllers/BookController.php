@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\IndexRequest;
+use App\Http\Requests\IndexBooksRequest;
 use App\Http\Requests\MoveBooksRequest;
 use App\Http\Requests\StoreBookRequest;
 use App\Http\Requests\UpdateBookRequest;
@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Log;
 
 class BookController extends Controller
 {
-    public function index(IndexRequest $request)
+    public function index(IndexBooksRequest $request)
     {
         $validated = $request->validated();
         $perPage = $validated['per_page'] ?? 10;
@@ -23,7 +23,15 @@ class BookController extends Controller
         $query = Book::with('category');
 
         if (isset($validated['search'])) {
-            $query->where('name', 'LIKE', '%'.$validated['search'].'%');
+            $search = '%'.$validated['search'].'%';
+
+            $query->where(function ($query) use ($search) {
+                $query->where('name', 'LIKE', $search)
+                    ->orWhereHas('category', function ($query) use ($search) {
+                        $query->where('name_ar', 'LIKE', $search)
+                            ->orWhere('name_en', 'LIKE', $search);
+                    });
+            });
         }
 
         if (isset($validated['category_id'])) {
@@ -42,13 +50,23 @@ class BookController extends Controller
     {
         $validated = $request->validated();
 
-        $image = $request->file('image');
+        $imagePath = null;
 
-        $imagePath = $image->store('books_cover', 'public');
+        if ($request->hasFile('image')) {
+            $imagePath = $request->file('image')->store('books_cover', 'public');
+        }
 
         $validated['image'] = $imagePath;
 
-        $book = Book::create($validated);
+        try {
+            $book = Book::create($validated);
+        } catch (\Throwable $exception) {
+            if ($imagePath) {
+                Storage::disk('public')->delete($imagePath);
+            }
+
+            throw $exception;
+        }
 
         return (new BookResource($book))
             ->additional([
