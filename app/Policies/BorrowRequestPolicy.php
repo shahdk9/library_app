@@ -67,6 +67,13 @@ class BorrowRequestPolicy
             && $borrowRequest->payment_status === 'unpaid';
     }
 
+    public function completePayment(
+        User $user,
+        BorrowRequest $borrowRequest
+    ): bool {
+        return $this->initiatePayment($user, $borrowRequest);
+    }
+
     /**
      * Determine whether the user can delete the model.
      */
@@ -95,5 +102,13 @@ class BorrowRequestPolicy
     {
         return $borrowRequest->user_id === $user->id
             && $borrowRequest->status === 'sent';
+    }
+
+    public function returnBook(
+        User $user,
+        BorrowRequest $borrowRequest
+    ): bool {
+        return $user->role === 'owner'
+            && $borrowRequest->status === 'received';
     }
 }

@@ -12,17 +12,19 @@ class BorrowRequestItemResource extends JsonResource
      *
      * @return array<string, mixed>
      */
-  public function toArray(Request $request): array
-{
-    return [
-        'id' => $this->id,
-        'quantity' => $this->quantity,
-        'unit_price' => $this->unit_price,
-        'due_date' => $this->due_date,
-        'returned_at' => $this->returned_at,
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'quantity' => $this->quantity,
+            'returned_quantity' => $this->returned_quantity,
+            'remaining_quantity' => $this->quantity - $this->returned_quantity,
+            'unit_price' => $this->unit_price,
+            'due_date' => $this->due_date,
+            'returned_at' => $this->returned_at,
 
-        'book' => new BookResource($this->whenLoaded('book')),
-        
-    ];
-}
+            'book' => new BookResource($this->whenLoaded('book')),
+
+        ];
+    }
 }

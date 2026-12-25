@@ -25,6 +25,7 @@ class BorrowRequestItem extends Model
             'due_date' => 'date',
             'returned_at' => 'datetime',
             'unit_price' => 'decimal:2',
+            'returned_quantity' => 'integer',
         ];
     }
 

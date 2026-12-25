@@ -2,13 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CompletePaymentRequest;
 use App\Http\Requests\IndexBorrowRequest;
+use App\Http\Requests\ReturnBookRequest;
 use App\Http\Requests\StoreBorrowRequest;
 use App\Http\Requests\UpdateBorrowRequestStatus;
+use App\Http\Resources\BorrowRequestItemResource;
 use App\Http\Resources\BorrowRequestResource;
 use App\Models\Book;
 use App\Models\BorrowRequest;
 use App\Models\BorrowRequestItem;
+use App\Models\Payment;
+use App\Services\FakePaymentGateway;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -51,6 +56,7 @@ class BorrowRequestController extends Controller
         $books = $data['books'];
         // انسيت بس بحذف عن طريقها العنصر اللي بمررلها يا كبرامتر
         unset($data['books']);
+        $data['payment_method'] = 'card';
 
         $borrowRequest = DB::transaction(function () use ($request, $data, $books) {
 
@@ -239,5 +245,131 @@ class BorrowRequestController extends Controller
             'message' => 'Payment attempt created successfully.',
             'payment' => $payment,
         ], 201);
+    }
+
+    public function completePayment(
+        CompletePaymentRequest $request,
+        FakePaymentGateway $gateway,
+        BorrowRequest $borrowRequest,
+        Payment $payment
+    ) {
+        $this->authorize('completePayment', $borrowRequest);
+
+        $card = $request->validated();
+
+        $data = DB::transaction(function () use (
+            $borrowRequest,
+            $payment,
+            $gateway,
+            $card
+        ) {
+            $borrowRequest = BorrowRequest::where('id', $borrowRequest->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->authorize('completePayment', $borrowRequest);
+
+            $payment = $borrowRequest->payments()
+                ->where('id', $payment->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($payment->status !== 'pending') {
+                throw ValidationException::withMessages([
+                    'payment' => 'This payment attempt has already been processed.',
+                ]);
+            }
+
+            $result = $gateway->processPayment($card);
+
+            $success = $result === 'successful';
+
+            $payment->update([
+                'status' => $success ? 'successful' : 'failed',
+            ]);
+
+            if ($success) {
+                $borrowRequest->update([
+                    'payment_status' => 'paid',
+                ]);
+            }
+
+            return [
+                'payment' => $payment,
+                'result' => $result,
+            ];
+        });
+
+        // match=switch
+        return response()->json([
+            'message' => match ($data['result']) {
+                'successful' => 'Payment completed successfully.',
+                'declined' => 'Your card was declined.',
+                'insufficient_funds' => 'Insufficient funds.',
+                'expired_card' => 'Your card has expired.',
+                'invalid_card' => 'Invalid card.',
+                default => 'Payment failed.',
+            },
+            'result' => $data['result'],
+            'payment' => $data['payment'],
+        ], 200);
+    }
+
+    public function returnBook(
+        ReturnBookRequest $request,
+        BorrowRequest $borrowRequest,
+        BorrowRequestItem $item
+    ) {
+        $this->authorize('returnBook', $borrowRequest);
+
+        $quantity = (int) $request->validated('quantity');
+
+        $item = DB::transaction(function () use (
+            $borrowRequest,
+            $item,
+            $quantity
+        ) {
+            $borrowRequest = BorrowRequest::where('id', $borrowRequest->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->authorize('returnBook', $borrowRequest);
+
+            $item = $borrowRequest->items()
+                ->where('id', $item->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $remainingQuantity = $item->quantity - $item->returned_quantity;
+
+            if ($quantity > $remainingQuantity) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'The returned quantity exceeds the remaining quantity.',
+                ]);
+            }
+
+            $book = Book::where('id', $item->book_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $book->increment('quantity', $quantity);
+
+            $item->returned_quantity += $quantity;
+
+            if ($item->returned_quantity === (int) $item->quantity) {
+                $item->returned_at = now();
+            }
+
+            $item->save();
+
+            return $item;
+        });
+
+        $item->load('book.category');
+
+        return (new BorrowRequestItemResource($item))
+            ->additional([
+                'message' => 'Books returned successfully.',
+            ]);
     }
 }

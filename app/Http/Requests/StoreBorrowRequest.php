@@ -16,8 +16,7 @@ class StoreBorrowRequest extends FormRequest
         return [
             'location' => ['required', 'string', 'max:255'],
 
-            'payment_method' => ['required', 'string', 'max:255'],
-
+            
             'books' => ['required', 'array', 'min:1'],
 
             'books.*.id' => [
