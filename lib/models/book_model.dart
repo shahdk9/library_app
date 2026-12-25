@@ -7,7 +7,7 @@ class BookModel {
   final String author;
   final CategoryModel category;
   final int quantity;
-  final int pages;
+  final int? pages;
   final double price;
   final String? descriptionAr;
   final String? descriptionEn;
@@ -34,6 +34,8 @@ class BookModel {
 
   bool get isAvailable => quantity > 0;
 
+  String get pagesLabel => pages?.toString() ?? '—';
+
   factory BookModel.fromJson(Map<String, dynamic> json) {
     return BookModel(
       id: json['id'] as int,
@@ -43,7 +45,7 @@ class BookModel {
         json['category'] as Map<String, dynamic>,
       ),
       quantity: json['quantity'] as int,
-      pages: json['pages'] as int,
+      pages: json['pages'] as int?,
       price: double.parse(json['price'].toString()),
       descriptionAr: json['description_ar'] as String?,
       descriptionEn: json['description_en'] as String?,

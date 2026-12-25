@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class AppStrings {
   // --- إعدادات اللغة ---
 
-  static bool isArabic = true;
+  static bool isArabic = false;
 
   static TextDirection get textDirection =>
       isArabic ? TextDirection.rtl : TextDirection.ltr;
@@ -126,8 +126,9 @@ class AppStrings {
   static String get requiredField =>
       isArabic ? 'هذا الحقل مطلوب' : 'This field is required';
 
-  static String get invalidPhoneNumber =>
-      isArabic ? 'رقم الموبايل غير صالح' : 'Invalid phone number';
+ static String get invalidPhoneNumber => isArabic
+    ? 'أدخل رقم موبايل من 10 أرقام يبدأ بـ 09'
+    : 'Enter a 10-digit mobile number starting with 09';
 
   static String get passwordsDoNotMatch =>
       isArabic ? 'كلمتا المرور غير متطابقتين' : 'Passwords do not match';

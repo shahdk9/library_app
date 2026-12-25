@@ -59,11 +59,13 @@ class _BooksState extends State<BooksScreen> {
         '${b?.quantity ?? 1}',
         type: int,
       ),
-      Field(
-        AppStrings.pages,
-        '${b?.pages ?? 1}',
-        type: int,
-      ),
+     Field(
+  AppStrings.pages,
+  b?.pages?.toString() ?? '',
+  type: int,
+  required: false,
+  min: 1,
+),
       Field(
         AppStrings.price,
         '${b?.price ?? 5.0}',
@@ -111,8 +113,7 @@ class _BooksState extends State<BooksScreen> {
 
     if (quantity == null ||
         quantity < 0 ||
-        pages == null ||
-        pages <= 0 ||
+       (v[4].isNotEmpty && (pages == null || pages <= 0)) ||
         price == null ||
         !price.isFinite ||
         price < 0) {
@@ -264,7 +265,7 @@ class _BooksState extends State<BooksScreen> {
 
                 Text('${b.quantity}'),
 
-                Text('${b.pages}'),
+                Text(b.pagesLabel),
 
                 Text(
                   '\$${b.price.toStringAsFixed(2)}',

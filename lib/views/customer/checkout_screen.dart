@@ -6,7 +6,7 @@ import '../../core/theme/kitabi_typography.dart';
 import '../../models/cart_item_model.dart';
 import '../../models/order_item_model.dart';
 import '../../models/order_model.dart';
-
+import 'card_payment_screen.dart';
 class CheckoutScreen extends StatefulWidget {
   final List<CartItemModel> cartItems;
 
@@ -312,6 +312,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
 
                   title: Text(AppStrings.card),
+                  onTap: () {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => CardPaymentScreen(
+        amount: totalPrice,
+      ),
+    ),
+  );
+},
 
                   trailing: const Icon(
                     Icons.check_circle,

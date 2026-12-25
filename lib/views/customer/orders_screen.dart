@@ -21,6 +21,69 @@ class OrdersScreen extends StatefulWidget {
 }
 
 class _OrdersScreenState extends State<OrdersScreen> {
+  OrderStatus? _selectedStatus;
+
+List<OrderModel> get _filteredOrders {
+  return widget.orders.where((order) {
+    return _selectedStatus == null ||
+        order.status == _selectedStatus;
+  }).toList();
+}
+
+Widget _buildOrderFilters() {
+  final filters = <OrderStatus?>[
+    null,
+    OrderStatus.preparing,
+    OrderStatus.sent,
+    OrderStatus.received,
+    OrderStatus.cancelled,
+  ];
+
+  return SizedBox(
+    height: 64,
+    child: ListView.separated(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 10,
+      ),
+      itemCount: filters.length,
+      separatorBuilder: (_, __) =>
+          const SizedBox(width: 8),
+      itemBuilder: (context, index) {
+        final status = filters[index];
+        final selected = _selectedStatus == status;
+
+        return ChoiceChip(
+          label: Text(
+            status == null
+                ? AppStrings.all
+                : getOrderStatus(status),
+          ),
+          selected: selected,
+          showCheckmark: false,
+          selectedColor: const Color(0xFF69282B),
+          backgroundColor: const Color(0xFFEBDFCE),
+          side: BorderSide.none,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          labelStyle: TextStyle(
+            color: selected
+                ? const Color(0xFFF8EBD9)
+                : const Color(0xFF69282B),
+            fontWeight: FontWeight.w600,
+          ),
+          onSelected: (_) {
+            setState(() {
+              _selectedStatus = status;
+            });
+          },
+        );
+      },
+    ),
+  );
+}
 
   String formatDate(DateTime date) {
     return '${date.day}/${date.month}/${date.year}';
@@ -171,24 +234,23 @@ class _OrdersScreenState extends State<OrdersScreen> {
             child: Column(
               children: [
                 _buildHeader(context),
+                _buildOrderFilters(),
 
                 Expanded(
-                  child: widget.orders.isEmpty
-                      ? _buildEmptyOrders()
-                      : ListView.builder(
-                          padding: const EdgeInsets.all(16),
+  child: _filteredOrders.isEmpty
+      ? _buildEmptyOrders()
+      : ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: _filteredOrders.length,
+          itemBuilder: (context, index) {
+            final order = _filteredOrders[
+              _filteredOrders.length - 1 - index
+            ];
 
-                          itemCount: widget.orders.length,
-
-                          itemBuilder: (context, index) {
-                            final order = widget.orders[
-                              widget.orders.length - 1 - index
-                            ];
-
-                            return _buildOrderCard(order);
-                          },
-                        ),
-                ),
+            return _buildOrderCard(order);
+          },
+        ),
+),
               ],
             ),
           ),
@@ -200,6 +262,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   // ================= HEADER =================
 
   Widget _buildHeader(BuildContext context) {
+    
     final topInset = MediaQuery.paddingOf(context).top;
 
     return Container(

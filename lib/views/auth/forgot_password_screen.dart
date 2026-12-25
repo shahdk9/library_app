@@ -5,7 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_strings.dart';
 import '../../core/theme/kitabi_typography.dart';
 
-import 'reset_password_screen.dart';
+import 'verification_code_screen.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   final String initialMobile;
@@ -56,7 +56,7 @@ class _ForgotPasswordScreenState
     final bool? completed = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (context) => ResetPasswordScreen(
+        builder: (context) => VerificationCodeScreen(
           mobile: mobile,
         ),
       ),

@@ -187,7 +187,7 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
                               children: [
                                 _Metadata(
                                   icon: Icons.menu_book_outlined,
-                                  value: '${book.pages}',
+                                  value: book.pagesLabel,
                                   label: AppStrings.pages,
                                 ),
 

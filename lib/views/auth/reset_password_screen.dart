@@ -1,47 +1,48 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:library_app/views/widgets/kitabi_auth_page.dart';
-import 'package:pinput/pinput.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_strings.dart';
 import '../../core/theme/kitabi_typography.dart';
 
+import '../widgets/kitabi_auth_page.dart';
+
 class ResetPasswordScreen extends StatefulWidget {
   final String mobile;
+  final String verificationCode;
 
-  const ResetPasswordScreen({super.key, required this.mobile});
+  const ResetPasswordScreen({
+    super.key,
+    required this.mobile,
+    required this.verificationCode,
+  });
 
   @override
-  State<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
+  State<ResetPasswordScreen> createState() =>
+      _ResetPasswordScreenState();
 }
 
-class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
-  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+class _ResetPasswordScreenState
+    extends State<ResetPasswordScreen> {
 
-  final TextEditingController _otpController = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
 
-  final TextEditingController _passwordController = TextEditingController();
+  final _passwordController =
+      TextEditingController();
 
-  final TextEditingController _confirmPasswordController =
+  final _confirmPasswordController =
       TextEditingController();
 
   bool _obscurePassword = true;
+
   bool _obscureConfirmPassword = true;
 
   @override
   void dispose() {
-    _otpController.dispose();
     _passwordController.dispose();
+
     _confirmPasswordController.dispose();
+
     super.dispose();
-  }
-
-  void _resendCode() {
-    _otpController.clear();
-
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(AppStrings.smsDemo)));
   }
 
   void _resetPassword() {
@@ -55,210 +56,173 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      KitabiTypography(builder: _buildWithKitabiTypography);
+  Widget build(BuildContext context) {
+    return KitabiTypography(
+      builder: _buildWithKitabiTypography,
+    );
+  }
 
   Widget _buildWithKitabiTypography(BuildContext context) {
     return Directionality(
       textDirection: AppStrings.textDirection,
+
       child: KitabiAuthPage(
         showBackButton: true,
+
         content: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        AppStrings.resetPassword,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.headlineLarge,
-                      ),
+          key: _formKey,
 
-                      const SizedBox(height: 8),
+          child: Column(
+            crossAxisAlignment:
+                CrossAxisAlignment.stretch,
 
-                      Text(
-                        AppStrings.resetPasswordSubtitle,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyMedium
-                            ?.copyWith(color: AppColors.textSecondary),
-                      ),
+            children: [
+              Text(
+                AppStrings.resetPassword,
 
-                      const SizedBox(height: 5),
+                textAlign: TextAlign.center,
 
-                      Text(
-                        widget.mobile,
-                        textAlign: TextAlign.center,
-                        textDirection: TextDirection.ltr,
-                        style: const TextStyle(
-                          color: AppColors.primary,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                style: Theme.of(context)
+                    .textTheme
+                    .headlineLarge,
+              ),
 
-                      const SizedBox(height: 16),
+              const SizedBox(height: 8),
 
-                      Text(
-                        AppStrings.verificationCode,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.labelLarge,
-                      ),
-                      const SizedBox(height: 8),
-                      Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: 
-                            Pinput(
-                            length: 6,
-                            controller: _otpController,
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                            ],
-                          
-                            defaultPinTheme: PinTheme(
-                              width: ((MediaQuery.sizeOf(context).width - 72) / 6)
-                                  .clamp(28.0, 44.0).toDouble(),
-                              height: 48,
-                              textStyle: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.primary,
-                              ),
-                              decoration: BoxDecoration(
-                                color: KitabiAuthPage.fieldColor,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: AppColors.border),
-                              ),
-                            ),
-                          
-                            focusedPinTheme: PinTheme(
-                              width: ((MediaQuery.sizeOf(context).width - 72) / 6)
-                                  .clamp(28.0, 44.0).toDouble(),
-                              height: 48,
-                              textStyle: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.primary,
-                              ),
-                              decoration: BoxDecoration(
-                                color: KitabiAuthPage.fieldColor,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: AppColors.primary,
-                                  width: 2,
-                                ),
-                              ),
-                            ),
-                          
-                            separatorBuilder: (index) => const SizedBox(width: 5),
-                          
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return AppStrings.requiredField;
-                              }
-                          
-                              if (!RegExp(r'^[0-9]{6}$').hasMatch(value)) {
-                                return AppStrings.invalidCodeFormat;
-                              }
-                          
-                              return null;
-                            },
-                          ),
-                      ),
+              Text(
+                AppStrings.isArabic
+                    ? 'أدخل كلمة المرور الجديدة وأكدها'
+                    : 'Enter and confirm your new password',
 
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: TextButton(
-                          onPressed: _resendCode,
-                          child: Text(
-                            AppStrings.resendCode,
-                            style: const TextStyle(color: AppColors.primary),
-                          ),
-                        ),
-                      ),
+                textAlign: TextAlign.center,
 
-                      const SizedBox(height: 8),
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium
+                    ?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+              ),
 
-                      TextFormField(
-                        controller: _passwordController,
-                        obscureText: _obscurePassword,
-                        textInputAction: TextInputAction.next,
-                        autofillHints: const [AutofillHints.newPassword],
-                        decoration: InputDecoration(
-                          labelText: AppStrings.newPassword,
-                          prefixIcon: const Icon(Icons.lock_outline),
-                          suffixIcon: IconButton(
-                            onPressed: () {
-                              setState(() {
-                                _obscurePassword = !_obscurePassword;
-                              });
-                            },
-                            icon: Icon(
-                              _obscurePassword
-                                  ? Icons.visibility_off_outlined
-                                  : Icons.visibility_outlined,
-                            ),
-                          ),
-                        ),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return AppStrings.requiredField;
-                          }
+              const SizedBox(height: 26),
 
-                          if (value.length < 8) {
-                            return AppStrings.shortPassword;
-                          }
+              // New password
 
-                          return null;
-                        },
-                      ),
+              TextFormField(
+                controller: _passwordController,
 
-                      const SizedBox(height: 12),
+                obscureText: _obscurePassword,
 
-                      TextFormField(
-                        controller: _confirmPasswordController,
-                        obscureText: _obscureConfirmPassword,
-                        textInputAction: TextInputAction.done,
-                        decoration: InputDecoration(
-                          labelText: AppStrings.confirmNewPassword,
-                          prefixIcon: const Icon(Icons.lock_outline),
-                          suffixIcon: IconButton(
-                            onPressed: () {
-                              setState(() {
-                                _obscureConfirmPassword =
-                                    !_obscureConfirmPassword;
-                              });
-                            },
-                            icon: Icon(
-                              _obscureConfirmPassword
-                                  ? Icons.visibility_off_outlined
-                                  : Icons.visibility_outlined,
-                            ),
-                          ),
-                        ),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return AppStrings.requiredField;
-                          }
+                textInputAction:
+                    TextInputAction.next,
 
-                          if (value != _passwordController.text) {
-                            return AppStrings.passwordsDoNotMatch;
-                          }
+                autofillHints: const [
+                  AutofillHints.newPassword,
+                ],
 
-                          return null;
-                        },
-                        onFieldSubmitted: (_) => _resetPassword(),
-                      ),
+                decoration: InputDecoration(
+                  labelText: AppStrings.newPassword,
 
-                      const SizedBox(height: 18),
+                  prefixIcon: const Icon(
+                    Icons.lock_outline,
+                  ),
 
-                      ElevatedButton(
-                        onPressed: _resetPassword,
-                        child: Text(AppStrings.confirm),
-                      ),
-                    ],
+                  suffixIcon: IconButton(
+                    onPressed: () {
+                      setState(() {
+                        _obscurePassword =
+                            !_obscurePassword;
+                      });
+                    },
+
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                    ),
                   ),
                 ),
+
+                validator: (value) {
+                  if (value == null ||
+                      value.isEmpty) {
+                    return AppStrings.requiredField;
+                  }
+
+                  if (value.length < 8) {
+                    return AppStrings.shortPassword;
+                  }
+
+                  return null;
+                },
+              ),
+
+              const SizedBox(height: 14),
+
+              // Confirm new password
+
+              TextFormField(
+                controller:
+                    _confirmPasswordController,
+
+                obscureText:
+                    _obscureConfirmPassword,
+
+                textInputAction:
+                    TextInputAction.done,
+
+                decoration: InputDecoration(
+                  labelText:
+                      AppStrings.confirmNewPassword,
+
+                  prefixIcon: const Icon(
+                    Icons.lock_outline,
+                  ),
+
+                  suffixIcon: IconButton(
+                    onPressed: () {
+                      setState(() {
+                        _obscureConfirmPassword =
+                            !_obscureConfirmPassword;
+                      });
+                    },
+
+                    icon: Icon(
+                      _obscureConfirmPassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                    ),
+                  ),
+                ),
+
+                validator: (value) {
+                  if (value == null ||
+                      value.isEmpty) {
+                    return AppStrings.requiredField;
+                  }
+
+                  if (value !=
+                      _passwordController.text) {
+                    return AppStrings.passwordsDoNotMatch;
+                  }
+
+                  return null;
+                },
+
+                onFieldSubmitted: (_) =>
+                    _resetPassword(),
+              ),
+
+              const SizedBox(height: 22),
+
+              ElevatedButton(
+                onPressed: _resetPassword,
+
+                child: Text(AppStrings.confirm),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

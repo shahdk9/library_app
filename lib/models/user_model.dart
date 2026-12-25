@@ -25,9 +25,23 @@ class UserModel {
       id: json['id'] as int,
       fullName: json['name'] as String,
       mobile: json['mobile'] as String,
-      role: UserRole.values.byName(
-        json['role'] as String,
-      ),
+      role: _parseRole(json['role'] as String),
     );
+  }
+
+  static UserRole _parseRole(String role) {
+    switch (role) {
+      case 'owner':
+      case 'admin':
+        return UserRole.admin;
+
+      case 'borrower':
+        return UserRole.borrower;
+
+      default:
+        throw FormatException(
+          'Unknown user role: $role',
+        );
+    }
   }
 }
