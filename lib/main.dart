@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:library_app/core/theme/app_theme.dart';
 import 'package:library_app/core/theme/app_strings.dart';
-import 'package:library_app/views/customer/main_screen.dart';
+import 'package:library_app/views/auth/welcome_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -24,7 +24,8 @@ class MyApp extends StatelessWidget {
 
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
 
-      home: MainScreen(),
+      home: const WelcomeScreen(),
     );
   }
 }
+
