@@ -13,4 +13,22 @@ class CategoryModel {
   });
 
   String get name => AppStrings.isArabic ? nameAr : nameEn;
+
+  factory CategoryModel.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return CategoryModel(
+      id: json['id'] as int,
+      nameAr: json['name_ar'] as String,
+      nameEn: json['name_en'] as String,
+    );
+  }
+
+   Map<String, dynamic> toJson() {
+    return {
+      'name_ar': nameAr,
+      'name_en': nameEn,
+    };
+  }
+
 }

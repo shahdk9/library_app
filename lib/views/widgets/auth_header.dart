@@ -42,7 +42,7 @@ class AuthHeader extends StatelessWidget {
                         showImage
                             ? 'assets/images/welcome_books.png'
                             : 'assets/images/logo.png',
-                        width: showImage ? 300 : 200,
+                        width: showImage ? 200 : 150,
                         fit: BoxFit.contain,
                       ),
                     ),

@@ -1,41 +1,66 @@
-import 'package:library_app/models/category_model.dart';
+import 'category_model.dart';
 import '../core/theme/app_strings.dart';
 
 class BookModel {
   final int id;
-  final String nameAr;
-  final String nameEn;
-  final String authorAr;
-  final String authorEn;
+  final String name;
+  final String author;
   final CategoryModel category;
-  int quantity;
+  final int quantity;
+  final int pages;
   final double price;
-  final String descriptionAr;
-  final String descriptionEn;
+  final String? descriptionAr;
+  final String? descriptionEn;
   final String? image;
 
-  BookModel({
+  const BookModel({
     required this.id,
-    required this.nameAr,
-    required this.nameEn,
-    required this.authorAr,
-    required this.authorEn,
+    required this.name,
+    required this.author,
     required this.category,
     required this.quantity,
+    required this.pages,
     required this.price,
-    required this.descriptionAr,
-    required this.descriptionEn,
+    this.descriptionAr,
+    this.descriptionEn,
     this.image,
   });
 
-  String get name => AppStrings.isArabic ? nameAr : nameEn;
-
-  String get author => AppStrings.isArabic ? authorAr : authorEn;
-
-  String get description =>
-      AppStrings.isArabic ? descriptionAr : descriptionEn;
+  String? get description => AppStrings.isArabic
+      ? descriptionAr ?? descriptionEn
+      : descriptionEn ?? descriptionAr;
 
   int get categoryId => category.id;
 
   bool get isAvailable => quantity > 0;
+
+  factory BookModel.fromJson(Map<String, dynamic> json) {
+    return BookModel(
+      id: json['id'] as int,
+      name: json['name'] as String,
+      author: json['author'] as String,
+      category: CategoryModel.fromJson(
+        json['category'] as Map<String, dynamic>,
+      ),
+      quantity: json['quantity'] as int,
+      pages: json['pages'] as int,
+      price: double.parse(json['price'].toString()),
+      descriptionAr: json['description_ar'] as String?,
+      descriptionEn: json['description_en'] as String?,
+      image: json['image'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'name': name,
+      'author': author,
+      'category_id': categoryId,
+      'quantity': quantity,
+      'pages': pages,
+      'price': price,
+      'description_ar': descriptionAr,
+      'description_en': descriptionEn,
+    };
+  }
 }

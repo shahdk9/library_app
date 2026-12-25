@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:library_app/views/auth/widgets/auth_header.dart';
+import 'package:library_app/views/widgets/auth_header.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_strings.dart';

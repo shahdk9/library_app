@@ -51,13 +51,13 @@ class _BookDetailsScreenState
       child: Scaffold(
         backgroundColor: AppColors.background,
 
-       appBar: AppBar(
-  title: Text(AppStrings.bookDetails),
-  backgroundColor: AppColors.primary,
-  iconTheme: const IconThemeData(
-    color: AppColors.textOnDark,
-  ),
-),
+        appBar: AppBar(
+          title: Text(AppStrings.bookDetails),
+          backgroundColor: AppColors.primary,
+          iconTheme: const IconThemeData(
+            color: AppColors.textOnDark,
+          ),
+        ),
 
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
@@ -100,15 +100,18 @@ class _BookDetailsScreenState
 
               Text(
                 book.name,
-                style:
-                    Theme.of(context).textTheme.headlineMedium,
+                style: Theme.of(context)
+                    .textTheme
+                    .headlineMedium,
               ),
 
               const SizedBox(height: 6),
 
               Text(
                 book.author,
-                style: Theme.of(context).textTheme.bodyLarge
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyLarge
                     ?.copyWith(
                       color: AppColors.textSecondary,
                     ),
@@ -147,17 +150,27 @@ class _BookDetailsScreenState
                     ),
                   ),
 
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 8),
 
                   Expanded(
                     child: buildInfoCard(
                       icon: Icons.library_books_outlined,
                       label: AppStrings.availableQuantity,
-                      value:
-                          '${book.quantity} ${AppStrings.copies}',
-                      valueColor: book.quantity > 0
+                      value: '${book.quantity}',
+                      valueColor: book.isAvailable
                           ? AppColors.statusReceived
                           : AppColors.statusUnpaid,
+                    ),
+                  ),
+
+                  const SizedBox(width: 8),
+
+                  Expanded(
+                    child: buildInfoCard(
+                      icon: Icons.menu_book_outlined,
+                      label: AppStrings.pages,
+                      value: '${book.pages}',
+                      valueColor: AppColors.primary,
                     ),
                   ),
                 ],
@@ -167,14 +180,18 @@ class _BookDetailsScreenState
 
               Text(
                 AppStrings.description,
-                style: Theme.of(context).textTheme.titleLarge,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge,
               ),
 
               const SizedBox(height: 10),
 
               Text(
-                book.description,
-                style: Theme.of(context).textTheme.bodyMedium
+                book.description ?? AppStrings.noDescription,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium
                     ?.copyWith(height: 1.8),
               ),
 
@@ -190,8 +207,9 @@ class _BookDetailsScreenState
                 children: [
                   Text(
                     AppStrings.requestedQuantity,
-                    style:
-                        Theme.of(context).textTheme.titleMedium,
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium,
                   ),
 
                   buildQuantitySelector(),
@@ -206,8 +224,9 @@ class _BookDetailsScreenState
                 children: [
                   Text(
                     AppStrings.total,
-                    style:
-                        Theme.of(context).textTheme.titleLarge,
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleLarge,
                   ),
 
                   Text(
@@ -232,7 +251,7 @@ class _BookDetailsScreenState
             child: SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: book.quantity == 0
+                onPressed: !book.isAvailable
                     ? null
                     : () {
                         Navigator.pop(
@@ -261,7 +280,7 @@ class _BookDetailsScreenState
     required Color valueColor,
   }) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
@@ -289,6 +308,7 @@ class _BookDetailsScreenState
 
           Text(
             value,
+            textAlign: TextAlign.center,
             style: TextStyle(
               color: valueColor,
               fontSize: 18,
@@ -324,8 +344,9 @@ class _BookDetailsScreenState
             child: Text(
               '$selectedQuantity',
               textAlign: TextAlign.center,
-              style:
-                  Theme.of(context).textTheme.titleMedium,
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium,
             ),
           ),
 

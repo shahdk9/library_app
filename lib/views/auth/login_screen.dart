@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:library_app/views/auth/widgets/auth_header.dart';
+import 'package:library_app/views/widgets/auth_header.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_strings.dart';
 
 import 'register_screen.dart';
+import 'forgot_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -44,6 +45,32 @@ class _LoginScreenState extends State<LoginScreen> {
         content: Text(AppStrings.loginDemo),
       ),
     );
+  }
+
+  Future<void> _forgotPassword() async {
+    FocusScope.of(context).unfocus();
+
+    final String? mobile = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ForgotPasswordScreen(
+          initialMobile: _mobileController.text.trim(),
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+
+    if (mobile != null) {
+      _mobileController.text = mobile;
+      _passwordController.clear();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppStrings.passwordResetDemo),
+        ),
+      );
+    }
   }
 
   @override
@@ -162,7 +189,23 @@ class _LoginScreenState extends State<LoginScreen> {
                         onFieldSubmitted: (_) => _login(),
                       ),
 
-                      const SizedBox(height: 30),
+                      const SizedBox(height: 6),
+
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: TextButton(
+                          onPressed: _forgotPassword,
+                          child: Text(
+                            AppStrings.forgotPassword,
+                            style: const TextStyle(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 18),
 
                       ElevatedButton(
                         onPressed: _login,

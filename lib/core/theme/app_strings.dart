@@ -14,190 +14,186 @@ class AppStrings {
 
   // --- عام والتنقل ---
 
-  static String get appName =>
-      isArabic ? 'كتابي' : 'Kitabi';
+  static String get appName => isArabic ? 'كتابي' : 'Kitabi';
 
-  static String get home =>
-      isArabic ? 'الرئيسية' : 'Home';
+  static String get home => isArabic ? 'الرئيسية' : 'Home';
 
-  static String get myBooks =>
-      isArabic ? 'كتبي' : 'My Books';
+  static String get myBooks => isArabic ? 'كتبي' : 'My Books';
 
-  static String get orders =>
-      isArabic ? 'الطلبات' : 'Orders';
+  static String get orders => isArabic ? 'الطلبات' : 'Orders';
 
-  static String get myOrders =>
-      isArabic ? 'طلباتي' : 'My Orders';
+  static String get myOrders => isArabic ? 'طلباتي' : 'My Orders';
 
-  static String get profile =>
-      isArabic ? 'حسابي' : 'Profile';
+  static String get profile => isArabic ? 'حسابي' : 'Profile';
 
-  static String get favorites =>
-      isArabic ? 'المفضلة' : 'Favorites';
+  static String get favorites => isArabic ? 'المفضلة' : 'Favorites';
 
-  static String get notifications =>
-      isArabic ? 'الإشعارات' : 'Notifications';
+  static String get notifications => isArabic ? 'الإشعارات' : 'Notifications';
 
-  static String get reports =>
-      isArabic ? 'التقارير' : 'Reports';
+  static String get reports => isArabic ? 'التقارير' : 'Reports';
 
-  static String get language =>
-      isArabic ? 'اللغة' : 'Language';
+  static String get language => isArabic ? 'اللغة' : 'Language';
 
-  static String get currentLangLabel =>
-      isArabic ? 'العربية' : 'English';
+  static String get currentLangLabel => isArabic ? 'العربية' : 'English';
 
-  static String get searchHint =>
-      isArabic
-          ? 'ابحث باسم الكتاب أو التصنيف...'
-          : 'Search by book or category...';
+  static String get searchHint => isArabic
+      ? 'ابحث باسم الكتاب أو التصنيف...'
+      : 'Search by book or category...';
 
   // --- واجهة الترحيب ---
 
   static String get welcomeTitle =>
-      isArabic
-          ? 'عالم من الكتب بين يديك'
-          : 'A World of Books in Your Hands';
+      isArabic ? 'عالم من الكتب بين يديك' : 'A World of Books in Your Hands';
 
-  static String get welcomeSubtitle =>
-      isArabic
-          ? 'اكتشف كتبك المفضلة واستعرها بسهولة'
-          : 'Discover and borrow your favorite books';
+  static String get welcomeSubtitle => isArabic
+      ? 'اكتشف كتبك المفضلة واستعرها بسهولة'
+      : 'Discover and borrow your favorite books';
 
   // --- تسجيل الدخول وإنشاء الحساب ---
 
-  static String get welcomeBack =>
-      isArabic ? 'أهلاً بعودتك' : 'Welcome Back';
+  static String get welcomeBack => isArabic ? 'أهلاً بعودتك' : 'Welcome Back';
 
   static String get loginSubtitle =>
-      isArabic
-          ? 'سجّل دخولك لاستعارة الكتب'
-          : 'Sign in to borrow books';
+      isArabic ? 'سجّل دخولك لاستعارة الكتب' : 'Sign in to borrow books';
 
-  static String get registerSubtitle =>
-      isArabic
-          ? 'أنشئ حسابك وابدأ رحلة القراءة'
-          : 'Create your account and start reading';
+  static String get registerSubtitle => isArabic
+      ? 'أنشئ حسابك وابدأ رحلة القراءة'
+      : 'Create your account and start reading';
 
-  static String get login =>
-      isArabic ? 'تسجيل الدخول' : 'Login';
+  static String get login => isArabic ? 'تسجيل الدخول' : 'Login';
 
-  static String get register =>
-      isArabic ? 'إنشاء حساب' : 'Create Account';
+  static String get register => isArabic ? 'إنشاء حساب' : 'Create Account';
 
-  static String get logout =>
-      isArabic ? 'تسجيل الخروج' : 'Logout';
+  static String get logout => isArabic ? 'تسجيل الخروج' : 'Logout';
 
-  static String get phoneNumber =>
-      isArabic ? 'رقم الموبايل' : 'Phone Number';
+  static String get phoneNumber => isArabic ? 'رقم الموبايل' : 'Phone Number';
 
-  static String get password =>
-      isArabic ? 'كلمة المرور' : 'Password';
+  static String get password => isArabic ? 'كلمة المرور' : 'Password';
 
-  static String get fullName =>
-      isArabic ? 'الاسم الكامل' : 'Full Name';
+  static String get fullName => isArabic ? 'الاسم الكامل' : 'Full Name';
 
   static String get noAccount =>
       isArabic ? 'ليس لديك حساب؟' : "Don't have an account?";
 
   static String get haveAccount =>
-      isArabic
-          ? 'لديك حساب بالفعل؟'
-          : 'Already have an account?';
+      isArabic ? 'لديك حساب بالفعل؟' : 'Already have an account?';
 
   static String get confirmPassword =>
       isArabic ? 'تأكيد كلمة المرور' : 'Confirm Password';
+  static String get forgotPassword =>
+      isArabic ? 'نسيت كلمة المرور؟' : 'Forgot Password?';
+
+  static String get forgotPasswordSubtitle => isArabic
+      ? 'أدخل رقم الموبايل المرتبط بحسابك'
+      : 'Enter the phone number linked to your account';
+
+  static String get sendCode => isArabic ? 'إرسال رمز التحقق' : 'Send Code';
+
+  static String get verificationCode =>
+      isArabic ? 'رمز التحقق' : 'Verification Code';
+
+  static String get resetPassword =>
+      isArabic ? 'إعادة تعيين كلمة المرور' : 'Reset Password';
+
+  static String get newPassword =>
+      isArabic ? 'كلمة المرور الجديدة' : 'New Password';
+
+  static String get confirmNewPassword =>
+      isArabic ? 'تأكيد كلمة المرور الجديدة' : 'Confirm New Password';
+
+  static String get resendCode =>
+      isArabic ? 'إعادة إرسال الرمز' : 'Resend Code';
+
+  static String get invalidCode =>
+      isArabic ? 'رمز التحقق غير صحيح' : 'Invalid verification code';
+
+  static String get invalidCodeFormat => isArabic
+      ? 'يجب أن يتكون رمز التحقق من 6 أرقام'
+      : 'Verification code must contain 6 digits';
+
+  static String get expiredCode =>
+      isArabic ? 'انتهت صلاحية رمز التحقق' : 'Verification code has expired';
+
+  static String get passwordResetSuccess =>
+      isArabic ? 'تم تغيير كلمة المرور بنجاح' : 'Password reset successfully';
+
+  static String get resetPasswordSubtitle => isArabic
+      ? 'أدخل رمز التحقق المرسل إلى رقمك وكلمة المرور الجديدة'
+      : 'Enter the verification code and your new password';
 
   // --- التحقق من حقول الإدخال ---
 
   static String get requiredField =>
-      isArabic
-          ? 'هذا الحقل مطلوب'
-          : 'This field is required';
+      isArabic ? 'هذا الحقل مطلوب' : 'This field is required';
 
   static String get invalidPhoneNumber =>
-      isArabic
-          ? 'رقم الموبايل غير صالح'
-          : 'Invalid phone number';
+      isArabic ? 'رقم الموبايل غير صالح' : 'Invalid phone number';
 
   static String get passwordsDoNotMatch =>
-      isArabic
-          ? 'كلمتا المرور غير متطابقتين'
-          : 'Passwords do not match';
+      isArabic ? 'كلمتا المرور غير متطابقتين' : 'Passwords do not match';
 
-  static String get shortPassword =>
-      isArabic
-          ? 'كلمة المرور يجب ألا تقل عن 8 أحرف'
-          : 'Password must be at least 8 characters';
+  static String get shortPassword => isArabic
+      ? 'كلمة المرور يجب ألا تقل عن 8 أحرف'
+      : 'Password must be at least 8 characters';
 
   // --- رسائل مؤقتة قبل الربط مع الباك ---
 
-  static String get loginDemo =>
-      isArabic
-          ? 'تم التحقق من الحقول، الربط مع الباك لاحقاً'
-          : 'Fields validated. Backend integration is pending';
+  static String get loginDemo => isArabic
+      ? 'تم التحقق من الحقول، الربط مع الباك لاحقاً'
+      : 'Fields validated. Backend integration is pending';
 
-  static String get registerDemo =>
-      isArabic
-          ? 'تم التحقق من البيانات، إنشاء الحساب الفعلي لاحقاً'
-          : 'Fields validated. Account creation is pending';
+  static String get registerDemo => isArabic
+      ? 'تم التحقق من البيانات، إنشاء الحساب الفعلي لاحقاً'
+      : 'Fields validated. Account creation is pending';
+
+  static String get smsDemo => isArabic
+      ? 'إرسال الرسائل متاح بعد الربط مع الباك'
+      : 'SMS sending requires backend integration';
+
+  static String get passwordResetDemo => isArabic
+      ? 'تم التحقق من الحقول تجريبياً، لم تتغير كلمة المرور فعلياً'
+      : 'Fields validated in demo mode. Password was not changed';
 
   // --- الكتب ---
 
   static String get availableBooks =>
       isArabic ? 'الكتب المتوفرة' : 'Available Books';
 
-  static String get all =>
-      isArabic ? 'الكل' : 'All';
+  static String get all => isArabic ? 'الكل' : 'All';
 
-  static String get bookDetails =>
-      isArabic ? 'تفاصيل الكتاب' : 'Book Details';
+  static String get bookDetails => isArabic ? 'تفاصيل الكتاب' : 'Book Details';
 
-  static String get bookTitle =>
-      isArabic ? 'اسم الكتاب' : 'Book Title';
+  static String get bookTitle => isArabic ? 'اسم الكتاب' : 'Book Title';
 
-  static String get author =>
-      isArabic ? 'المؤلف' : 'Author';
+  static String get author => isArabic ? 'المؤلف' : 'Author';
 
   static String get availableQuantity =>
       isArabic ? 'الكمية المتوفرة' : 'Available Copies';
 
-  static String get price =>
-      isArabic ? 'السعر' : 'Price';
+  static String get price => isArabic ? 'السعر' : 'Price';
 
-  static String get unitPrice =>
-      isArabic ? 'سعر النسخة' : 'Price per Copy';
+  static String get unitPrice => isArabic ? 'سعر النسخة' : 'Price per Copy';
 
-  static String get description =>
-      isArabic ? 'الوصف' : 'Description';
+  static String get description => isArabic ? 'الوصف' : 'Description';
 
-  static String get outOfStock =>
-      isArabic ? 'غير متوفر' : 'Out of Stock';
+  static String get outOfStock => isArabic ? 'غير متوفر' : 'Out of Stock';
 
-  static String get noBooksFound =>
-      isArabic ? 'لا توجد كتب' : 'No Books Found';
+  static String get noBooksFound => isArabic ? 'لا توجد كتب' : 'No Books Found';
 
-  static String get bookImage =>
-      isArabic ? 'صورة الكتاب' : 'Book Image';
+  static String get bookImage => isArabic ? 'صورة الكتاب' : 'Book Image';
 
   // --- التصنيفات الديناميكية ---
 
-  static String get category =>
-      isArabic ? 'التصنيف' : 'Category';
+  static String get category => isArabic ? 'التصنيف' : 'Category';
 
-  static String get categories =>
-      isArabic ? 'التصنيفات' : 'Categories';
+  static String get categories => isArabic ? 'التصنيفات' : 'Categories';
 
   static String get manageCategories =>
-      isArabic
-          ? 'إدارة التصنيفات'
-          : 'Manage Categories';
+      isArabic ? 'إدارة التصنيفات' : 'Manage Categories';
 
-  static String get addCategory =>
-      isArabic ? 'إضافة تصنيف' : 'Add Category';
+  static String get addCategory => isArabic ? 'إضافة تصنيف' : 'Add Category';
 
-  static String get categoryName =>
-      isArabic ? 'اسم التصنيف' : 'Category Name';
+  static String get categoryName => isArabic ? 'اسم التصنيف' : 'Category Name';
 
   static String get selectCategory =>
       isArabic ? 'اختيار التصنيف' : 'Select Category';
@@ -207,34 +203,32 @@ class AppStrings {
 
   // --- الكميات والنسخ ---
 
-  static String get quantity =>
-      isArabic ? 'الكمية' : 'Quantity';
+  static String get quantity => isArabic ? 'الكمية' : 'Quantity';
 
   static String get requestedQuantity =>
       isArabic ? 'الكمية المطلوبة' : 'Requested Quantity';
 
-  static String get copies =>
-      isArabic ? 'نسخ' : 'Copies';
+  static String get copies => isArabic ? 'نسخ' : 'Copies';
 
-  static String get maxQuantityReached =>
-      isArabic
-          ? 'تم الوصول إلى الكمية المتوفرة'
-          : 'Maximum available quantity reached';
+  static String get maxQuantityReached => isArabic
+      ? 'تم الوصول إلى الكمية المتوفرة'
+      : 'Maximum available quantity reached';
 
-  static String get insufficientQuantity =>
-      isArabic
-          ? 'الكمية المطلوبة غير متوفرة'
-          : 'Requested quantity is unavailable';
+  static String get insufficientQuantity => isArabic
+      ? 'الكمية المطلوبة غير متوفرة'
+      : 'Requested quantity is unavailable';
+
+  static String get pages => isArabic ? 'عدد الصفحات' : 'Pages';
+
+  static String get noDescription =>
+      isArabic ? 'لا يوجد وصف' : 'No description available';
 
   // --- سلة الاستعارة ---
 
-  static String get cart =>
-      isArabic ? 'سلة الاستعارة' : 'Borrowing Cart';
+  static String get cart => isArabic ? 'سلة الاستعارة' : 'Borrowing Cart';
 
   static String get addToCart =>
-      isArabic
-          ? 'إضافة إلى سلة الاستعارة'
-          : 'Add to Borrowing Cart';
+      isArabic ? 'إضافة إلى سلة الاستعارة' : 'Add to Borrowing Cart';
 
   static String get emptyCart =>
       isArabic ? 'السلة فارغة' : 'Your cart is empty';
@@ -243,28 +237,19 @@ class AppStrings {
       isArabic ? 'إزالة من السلة' : 'Remove from Cart';
 
   static String get addedToCart =>
-      isArabic
-          ? 'تمت الإضافة إلى سلة الاستعارة'
-          : 'Added to Borrowing Cart';
+      isArabic ? 'تمت الإضافة إلى سلة الاستعارة' : 'Added to Borrowing Cart';
 
-  static String get returnDate =>
-      isArabic ? 'تاريخ الإرجاع' : 'Return Date';
+  static String get returnDate => isArabic ? 'تاريخ الإرجاع' : 'Return Date';
 
   static String get selectReturnDate =>
-      isArabic
-          ? 'اختيار تاريخ الإرجاع'
-          : 'Select Return Date';
+      isArabic ? 'اختيار تاريخ الإرجاع' : 'Select Return Date';
 
   static String get returnDateRequired =>
-      isArabic
-          ? 'يجب تحديد تاريخ الإرجاع'
-          : 'Return date is required';
+      isArabic ? 'يجب تحديد تاريخ الإرجاع' : 'Return date is required';
 
-  static String get total =>
-      isArabic ? 'الإجمالي' : 'Total';
+  static String get total => isArabic ? 'الإجمالي' : 'Total';
 
-  static String get subtotal =>
-      isArabic ? 'المجموع الفرعي' : 'Subtotal';
+  static String get subtotal => isArabic ? 'المجموع الفرعي' : 'Subtotal';
 
   static String get continueOrder =>
       isArabic ? 'متابعة الطلب' : 'Continue Order';
@@ -274,8 +259,7 @@ class AppStrings {
   static String get borrowRequest =>
       isArabic ? 'طلب الاستعارة' : 'Borrow Request';
 
-  static String get checkout =>
-      isArabic ? 'إتمام الطلب' : 'Checkout';
+  static String get checkout => isArabic ? 'إتمام الطلب' : 'Checkout';
 
   static String get deliveryLocation =>
       isArabic ? 'موقع التوصيل' : 'Delivery Location';
@@ -286,207 +270,164 @@ class AppStrings {
   static String get cashOnDelivery =>
       isArabic ? 'الدفع عند الاستلام' : 'Cash on Delivery';
 
-  static String get card =>
-      isArabic ? 'بطاقة' : 'Card';
+  static String get card => isArabic ? 'بطاقة' : 'Card';
 
-  static String get confirmOrder =>
-      isArabic ? 'تأكيد الطلب' : 'Confirm Order';
+  static String get confirmOrder => isArabic ? 'تأكيد الطلب' : 'Confirm Order';
 
-  static String get orderSuccess =>
-      isArabic
-          ? 'تم إرسال طلب الاستعارة بنجاح'
-          : 'Borrow request submitted successfully';
+  static String get orderSuccess => isArabic
+      ? 'تم إرسال طلب الاستعارة بنجاح'
+      : 'Borrow request submitted successfully';
 
   // --- تفاصيل الطلبات ---
 
-  static String get orderDetails =>
-      isArabic ? 'تفاصيل الطلب' : 'Order Details';
+  static String get orderDetails => isArabic ? 'تفاصيل الطلب' : 'Order Details';
 
-  static String get orderNumber =>
-      isArabic ? 'رقم الطلب' : 'Order Number';
+  static String get orderNumber => isArabic ? 'رقم الطلب' : 'Order Number';
 
-  static String get orderDate =>
-      isArabic ? 'تاريخ الطلب' : 'Order Date';
+  static String get orderDate => isArabic ? 'تاريخ الطلب' : 'Order Date';
 
-  static String get orderStatus =>
-      isArabic ? 'حالة الطلب' : 'Order Status';
+  static String get orderStatus => isArabic ? 'حالة الطلب' : 'Order Status';
 
-  static String get paymentStatus =>
-      isArabic ? 'حالة الدفع' : 'Payment Status';
+  static String get paymentStatus => isArabic ? 'حالة الدفع' : 'Payment Status';
 
-  static String get noOrders =>
-      isArabic ? 'لا توجد طلبات' : 'No Orders';
+  static String get noOrders => isArabic ? 'لا توجد طلبات' : 'No Orders';
 
   // --- حالات الطلب والدفع ---
 
-  static String get statusPending =>
-      isArabic ? 'قيد التحضير' : 'Pending';
+  static String get statusPending => isArabic ? 'قيد التحضير' : 'Pending';
 
-  static String get statusShipped =>
-      isArabic ? 'تم الإرسال' : 'Shipped';
+  static String get statusShipped => isArabic ? 'تم الإرسال' : 'Shipped';
 
-  static String get statusReceived =>
-      isArabic ? 'مستلمة' : 'Received';
+  static String get statusReceived => isArabic ? 'مستلمة' : 'Received';
 
-  static String get paid =>
-      isArabic ? 'مدفوع' : 'Paid';
+  static String get paid => isArabic ? 'مدفوع' : 'Paid';
 
-  static String get unpaid =>
-      isArabic ? 'غير مدفوع' : 'Unpaid';
+  static String get unpaid => isArabic ? 'غير مدفوع' : 'Unpaid';
+
+  static String get statusPreparing => isArabic ? 'قيد التحضير' : 'Preparing';
+
+  static String get statusSent => isArabic ? 'تم الإرسال' : 'Sent';
+
+  static String get statusCancelled => isArabic ? 'ملغى' : 'Cancelled';
 
   // --- المفضلة ---
 
   static String get addToFavorites =>
-      isArabic
-          ? 'إضافة إلى المفضلة'
-          : 'Add to Favorites';
+      isArabic ? 'إضافة إلى المفضلة' : 'Add to Favorites';
 
   static String get removeFromFavorites =>
-      isArabic
-          ? 'إزالة من المفضلة'
-          : 'Remove from Favorites';
+      isArabic ? 'إزالة من المفضلة' : 'Remove from Favorites';
 
   static String get emptyFavorites =>
-      isArabic
-          ? 'لا توجد كتب في المفضلة'
-          : 'Your favorites are empty';
+      isArabic ? 'لا توجد كتب في المفضلة' : 'Your favorites are empty';
 
   // --- الإشعارات ---
 
   static String get noNotifications =>
-      isArabic
-          ? 'لا توجد إشعارات'
-          : 'No Notifications';
+      isArabic ? 'لا توجد إشعارات' : 'No Notifications';
 
   static String get newBorrowRequest =>
-      isArabic
-          ? 'طلب استعارة جديد'
-          : 'New Borrow Request';
+      isArabic ? 'طلب استعارة جديد' : 'New Borrow Request';
 
   static String get returnReminder =>
-      isArabic
-          ? 'تذكير بموعد الإرجاع'
-          : 'Return Reminder';
+      isArabic ? 'تذكير بموعد الإرجاع' : 'Return Reminder';
 
   static String get remainingDays =>
       isArabic ? 'الأيام المتبقية' : 'Remaining Days';
 
-  static String get markAsRead =>
-      isArabic ? 'تحديد كمقروء' : 'Mark as Read';
+  static String get markAsRead => isArabic ? 'تحديد كمقروء' : 'Mark as Read';
 
   // --- الحساب الشخصي ---
 
   static String get personalInformation =>
-      isArabic
-          ? 'المعلومات الشخصية'
-          : 'Personal Information';
+      isArabic ? 'المعلومات الشخصية' : 'Personal Information';
 
-  static String get editProfile =>
-      isArabic ? 'تعديل الحساب' : 'Edit Profile';
+  static String get editProfile => isArabic ? 'تعديل الحساب' : 'Edit Profile';
 
-  static String get settings =>
-      isArabic ? 'الإعدادات' : 'Settings';
+  static String get settings => isArabic ? 'الإعدادات' : 'Settings';
 
   // --- لوحة تحكم صاحب المكتبة ---
 
-  static String get dashboard =>
-      isArabic ? 'لوحة التحكم' : 'Dashboard';
+  static String get dashboard => isArabic ? 'لوحة التحكم' : 'Dashboard';
 
   static String get manageBooks =>
       isArabic ? 'إدارة الكتب' : 'Books Management';
 
-  static String get addBook =>
-      isArabic ? 'إضافة كتاب جديد' : 'Add New Book';
+  static String get addBook => isArabic ? 'إضافة كتاب جديد' : 'Add New Book';
 
-  static String get editBook =>
-      isArabic ? 'تعديل الكتاب' : 'Edit Book';
+  static String get editBook => isArabic ? 'تعديل الكتاب' : 'Edit Book';
 
   static String get manageOrders =>
       isArabic ? 'إدارة الطلبيات' : 'Orders Management';
 
   static String get changeOrderStatus =>
-      isArabic
-          ? 'تغيير حالة الطلب'
-          : 'Change Order Status';
+      isArabic ? 'تغيير حالة الطلب' : 'Change Order Status';
 
   static String get changePaymentStatus =>
-      isArabic
-          ? 'تغيير حالة الدفع'
-          : 'Change Payment Status';
+      isArabic ? 'تغيير حالة الدفع' : 'Change Payment Status';
 
-  static String get borrowerName =>
-      isArabic ? 'اسم المستعير' : 'Borrower Name';
+  static String get borrowerName => isArabic ? 'اسم المستعير' : 'Borrower Name';
 
-  static String get totalBooks =>
-      isArabic ? 'إجمالي الكتب' : 'Total Books';
+  static String get totalBooks => isArabic ? 'إجمالي الكتب' : 'Total Books';
 
   static String get totalOrders =>
       isArabic ? 'إجمالي الطلبيات' : 'Total Orders';
 
   static String get borrowedBooksCount =>
-      isArabic
-          ? 'عدد الكتب المستعارة'
-          : 'Borrowed Books';
+      isArabic ? 'عدد الكتب المستعارة' : 'Borrowed Books';
 
   // --- التقارير ---
 
-  static String get fromDate =>
-      isArabic ? 'من تاريخ' : 'From Date';
+  static String get fromDate => isArabic ? 'من تاريخ' : 'From Date';
 
-  static String get toDate =>
-      isArabic ? 'إلى تاريخ' : 'To Date';
+  static String get toDate => isArabic ? 'إلى تاريخ' : 'To Date';
 
   static String get generateReport =>
       isArabic ? 'عرض التقرير' : 'Generate Report';
 
   static String get borrowedBooksReport =>
-      isArabic
-          ? 'تقرير الكتب المستعارة'
-          : 'Borrowed Books Report';
+      isArabic ? 'تقرير الكتب المستعارة' : 'Borrowed Books Report';
 
   static String get ordersReport =>
-      isArabic
-          ? 'تقرير الطلبيات'
-          : 'Orders Report';
+      isArabic ? 'تقرير الطلبيات' : 'Orders Report';
 
   // --- الأزرار العامة ---
 
-  static String get save =>
-      isArabic ? 'حفظ' : 'Save';
+  static String get save => isArabic ? 'حفظ' : 'Save';
 
-  static String get cancel =>
-      isArabic ? 'إلغاء' : 'Cancel';
+  static String get cancel => isArabic ? 'إلغاء' : 'Cancel';
 
-  static String get delete =>
-      isArabic ? 'حذف' : 'Delete';
+  static String get delete => isArabic ? 'حذف' : 'Delete';
 
-  static String get edit =>
-      isArabic ? 'تعديل' : 'Edit';
+  static String get edit => isArabic ? 'تعديل' : 'Edit';
 
-  static String get confirm =>
-      isArabic ? 'تأكيد' : 'Confirm';
+  static String get confirm => isArabic ? 'تأكيد' : 'Confirm';
 
-  static String get back =>
-      isArabic ? 'رجوع' : 'Back';
+  static String get back => isArabic ? 'رجوع' : 'Back';
 
-  static String get next =>
-      isArabic ? 'التالي' : 'Next';
+  static String get next => isArabic ? 'التالي' : 'Next';
 
-  static String get viewAll =>
-      isArabic ? 'عرض الكل' : 'View All';
+  static String get viewAll => isArabic ? 'عرض الكل' : 'View All';
 
-  static String get close =>
-      isArabic ? 'إغلاق' : 'Close';
+  static String get close => isArabic ? 'إغلاق' : 'Close';
 
-  static String get retry =>
-      isArabic ? 'إعادة المحاولة' : 'Retry';
+  static String get retry => isArabic ? 'إعادة المحاولة' : 'Retry';
 
-   static String get favoritesSubtitle => isArabic
-    ? 'كتبك المفضلة في مكان واحد'
-    : 'Your favorite books in one place';
+  static String get favoritesSubtitle => isArabic
+      ? 'كتبك المفضلة في مكان واحد'
+      : 'Your favorite books in one place';
 
-   static String get emptyFavoritesSubtitle => isArabic
-    ? 'أضف الكتب التي تعجبك بالضغط على أيقونة القلب'
-    : 'Add books you like by tapping the heart icon';   
-    
+  static String get emptyFavoritesSubtitle => isArabic
+      ? 'أضف الكتب التي تعجبك بالضغط على أيقونة القلب'
+      : 'Add books you like by tapping the heart icon';
+
+  static String get confirmReceipt =>
+      isArabic ? 'تأكيد الاستلام' : 'Confirm Receipt';
+
+  static String get confirmReceiptMessage =>
+      isArabic ? 'هل استلمت الطلب بالفعل؟' : 'Have you received your order?';
+
+  static String get receiptSuccess => isArabic
+      ? 'تم تأكيد استلام الطلب بنجاح'
+      : 'Order receipt confirmed successfully';
 }

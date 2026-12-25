@@ -1,6 +1,3 @@
-
-// ignore_for_file: deprecated_member_use
-
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -18,86 +15,114 @@ class CheckoutScreen extends StatefulWidget {
   });
 
   @override
-  State<CheckoutScreen> createState() => _CheckoutScreenState();
+  State<CheckoutScreen> createState() =>
+      _CheckoutScreenState();
 }
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
   final TextEditingController locationController =
       TextEditingController();
 
-  
-  PaymentMethod selectedPaymentMethod =
-      PaymentMethod.cashOnDelivery;
-
   double get totalPrice {
-    return widget.cartItems.fold(
+    return widget.cartItems.fold<double>(
       0,
       (sum, item) => sum + item.totalPrice,
     );
   }
 
   Future<void> selectDueDate(CartItemModel item) async {
-  final today = DateTime.now();
+    final today = DateUtils.dateOnly(DateTime.now());
 
-  final date = await showDatePicker(
-    context: context,
-    initialDate: item.dueDate ?? today.add(
+    final tomorrow = today.add(
       const Duration(days: 1),
-    ),
-    firstDate: today,
-    lastDate: today.add(
-      const Duration(days: 365),
-    ),
-  );
-
-  if (date != null) {
-    setState(() {
-      item.dueDate = date;
-    });
-  }
-}
-
-  void confirmOrder() {
-   if (locationController.text.trim().isEmpty ||
-    widget.cartItems.any((item) => item.dueDate == null)) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text(
-        locationController.text.trim().isEmpty
-            ? AppStrings.deliveryLocation
-            : AppStrings.returnDateRequired,
-      ),
-    ),
-  );
-  return;
-}
-// Check available stock
-for (var item in widget.cartItems) {
-  if (item.quantity > item.book.quantity) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'الكمية المطلوبة من ${item.book.name} غير متوفرة. '
-          'الكمية المتاحة: ${item.book.quantity}',
-        ),
-      ),
     );
 
-    return;
+    final lastDate = today.add(
+      const Duration(days: 365),
+    );
+
+    final currentDate = item.dueDate;
+
+    final initialDate = currentDate != null &&
+            !currentDate.isBefore(tomorrow) &&
+            !currentDate.isAfter(lastDate)
+        ? currentDate
+        : tomorrow;
+
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initialDate,
+      firstDate: tomorrow,
+      lastDate: lastDate,
+    );
+
+    if (!mounted) return;
+
+    if (date != null) {
+      setState(() {
+        item.dueDate = date;
+      });
+    }
   }
-}
+
+  void confirmOrder() {
+    final location = locationController.text.trim();
+
+    if (widget.cartItems.isEmpty) {
+      return;
+    }
+
+    if (location.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppStrings.requiredField),
+        ),
+      );
+      return;
+    }
+
+    final today = DateUtils.dateOnly(DateTime.now());
+
+    if (widget.cartItems.any(
+      (item) => item.dueDate == null ||
+          !item.dueDate!.isAfter(today),
+    )) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppStrings.returnDateRequired),
+        ),
+      );
+      return;
+    }
+
+    for (final item in widget.cartItems) {
+      if (item.quantity <= 0 ||
+          item.quantity > item.book.quantity) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppStrings.insufficientQuantity,
+            ),
+          ),
+        );
+        return;
+      }
+    }
+
     final order = OrderModel(
-      userId: 1,
       items: widget.cartItems.map((item) {
         return OrderItemModel(
           book: item.book,
           quantity: item.quantity,
+          unitPrice: item.book.price,
           dueDate: item.dueDate!,
         );
       }).toList(),
       orderDate: DateTime.now(),
-      location: locationController.text.trim(),
-      paymentMethod: selectedPaymentMethod,
+      location: location,
+      paymentMethod: PaymentMethod.card,
+      status: OrderStatus.preparing,
+      paymentStatus: PaymentStatus.unpaid,
     );
 
     Navigator.pop(context, order);
@@ -114,11 +139,14 @@ for (var item in widget.cartItems) {
     return Directionality(
       textDirection: AppStrings.textDirection,
       child: Scaffold(
+        backgroundColor: AppColors.background,
+
         appBar: AppBar(
           title: Text(AppStrings.checkout),
           backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
+          foregroundColor: AppColors.textOnDark,
         ),
+
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Column(
@@ -131,6 +159,7 @@ for (var item in widget.cartItems) {
                   fontWeight: FontWeight.bold,
                 ),
               ),
+
               const SizedBox(height: 10),
 
               TextField(
@@ -142,50 +171,54 @@ for (var item in widget.cartItems) {
 
               const SizedBox(height: 25),
 
-             Text(
-  AppStrings.returnDate,
-  style: const TextStyle(
-    fontSize: 16,
-    fontWeight: FontWeight.bold,
-  ),
-),
+              Text(
+                AppStrings.returnDate,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
 
-const SizedBox(height: 10),
+              const SizedBox(height: 10),
 
-...widget.cartItems.map((item) {
-  return Card(
-    margin: const EdgeInsets.only(bottom: 12),
-    child: Padding(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            item.book.name,
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 15,
-            ),
-          ),
+              ...widget.cartItems.map((item) {
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment:
+                          CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.book.name,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
+                        ),
 
-          const SizedBox(height: 10),
+                        const SizedBox(height: 10),
 
-          OutlinedButton.icon(
-            onPressed: () => selectDueDate(item),
-            icon: const Icon(Icons.calendar_month),
-            label: Text(
-              item.dueDate == null
-                  ? AppStrings.selectReturnDate
-                  : '${item.dueDate!.day}/${item.dueDate!.month}/${item.dueDate!.year}',
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}),
-
-const SizedBox(height: 25),
+                        OutlinedButton.icon(
+                          onPressed: () =>
+                              selectDueDate(item),
+                          icon: const Icon(
+                            Icons.calendar_month,
+                          ),
+                          label: Text(
+                            item.dueDate == null
+                                ? AppStrings.selectReturnDate
+                                : '${item.dueDate!.day}/'
+                                  '${item.dueDate!.month}/'
+                                  '${item.dueDate!.year}',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
 
               const SizedBox(height: 25),
 
@@ -197,32 +230,28 @@ const SizedBox(height: 25),
                 ),
               ),
 
-              RadioListTile<PaymentMethod>(
-                title: Text(AppStrings.cashOnDelivery),
-                value: PaymentMethod.cashOnDelivery,
-                groupValue: selectedPaymentMethod,
-                onChanged: (value) {
-                  setState(() {
-                    selectedPaymentMethod = value!;
-                  });
-                },
-              ),
+              const SizedBox(height: 10),
 
-              RadioListTile<PaymentMethod>(
-                title: Text(AppStrings.card),
-                value: PaymentMethod.card,
-                groupValue: selectedPaymentMethod,
-                onChanged: (value) {
-                  setState(() {
-                    selectedPaymentMethod = value!;
-                  });
-                },
+              Card(
+                color: AppColors.surface,
+                child: ListTile(
+                  leading: const Icon(
+                    Icons.credit_card,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(AppStrings.card),
+                  trailing: const Icon(
+                    Icons.check_circle,
+                    color: AppColors.primary,
+                  ),
+                ),
               ),
 
               const SizedBox(height: 25),
 
               Text(
-                '${AppStrings.total}: ${totalPrice.toStringAsFixed(2)}',
+                '${AppStrings.total}: '
+                '${totalPrice.toStringAsFixed(2)}',
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -237,7 +266,7 @@ const SizedBox(height: 25),
                   onPressed: confirmOrder,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
+                    foregroundColor: AppColors.textOnDark,
                     padding: const EdgeInsets.all(15),
                   ),
                   child: Text(AppStrings.confirmOrder),

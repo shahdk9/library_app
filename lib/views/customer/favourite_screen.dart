@@ -6,7 +6,7 @@ import '../../core/theme/app_strings.dart';
 import '../../models/book_model.dart';
 import '../../data/mock_data.dart';
 
-import '../auth/widgets/book_card.dart';
+import '../widgets/book_card.dart';
 
 class FavoritesScreen extends StatelessWidget {
   final Set<int> favoriteBookIds;

@@ -6,7 +6,7 @@ import '../../core/theme/app_strings.dart';
 import '../../models/book_model.dart';
 import '../../data/mock_data.dart';
 
-import '../auth/widgets/book_card.dart';
+import '../widgets/book_card.dart';
 
 class HomeScreen extends StatefulWidget {
   final Set<int> favoriteBookIds;
@@ -36,24 +36,24 @@ class _HomeScreenState extends State<HomeScreen> {
 
   String searchQuery = '';
 
-  List<BookModel> get filteredBooks {
-    final query = searchQuery.trim().toLowerCase();
+   List<BookModel> get filteredBooks {
+  final query = searchQuery.trim().toLowerCase();
 
-    return MockData.books.where((book) {
-      final matchesSearch =
-          book.name.toLowerCase().contains(query) ||
-          book.author.toLowerCase().contains(query) ||
-          book.category.name.toLowerCase().contains(query);
+  return MockData.books.where((book) {
+    final matchesSearch =
+        book.name.toLowerCase().contains(query) ||
+        book.author.toLowerCase().contains(query) ||
+        book.category.name.toLowerCase().contains(query);
 
-      final matchesCategory =
-          selectedCategoryId == null ||
-          book.category.id == selectedCategoryId;
+    final matchesCategory =
+        selectedCategoryId == null ||
+        book.categoryId == selectedCategoryId;
 
-      final isAvailable = book.quantity > 0;
-
-      return matchesSearch && matchesCategory && isAvailable;
-    }).toList();
-  }
+    return matchesSearch &&
+        matchesCategory &&
+        book.isAvailable;
+  }).toList();
+}
 
   @override
   Widget build(BuildContext context) {

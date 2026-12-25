@@ -1,9 +1,10 @@
 import 'order_item_model.dart';
 
 enum OrderStatus {
-  pending,
-  shipped,
+  preparing,
+  sent,
   received,
+  cancelled,
 }
 
 enum PaymentStatus {
@@ -12,43 +13,77 @@ enum PaymentStatus {
 }
 
 enum PaymentMethod {
-  cashOnDelivery,
   card,
 }
 
 class OrderModel {
   final int? id;
-  final int userId;
+  final int? userId;
   final List<OrderItemModel> items;
   final DateTime orderDate;
   final String location;
   final PaymentMethod paymentMethod;
+  final OrderStatus status;
+  final PaymentStatus paymentStatus;
 
-  OrderStatus status;
-  PaymentStatus paymentStatus;
-
-  OrderModel({
+  const OrderModel({
     this.id,
-    required this.userId,
+    this.userId,
     required this.items,
     required this.orderDate,
     required this.location,
-    required this.paymentMethod,
-    this.status = OrderStatus.pending,
+    this.paymentMethod = PaymentMethod.card,
+    this.status = OrderStatus.preparing,
     this.paymentStatus = PaymentStatus.unpaid,
   });
 
   double get totalPrice {
-    return items.fold(
+    return items.fold<double>(
       0.0,
       (sum, item) => sum + item.totalPrice,
     );
   }
 
   int get totalQuantity {
-    return items.fold(
+    return items.fold<int>(
       0,
       (sum, item) => sum + item.quantity,
+    );
+  }
+
+  bool get canConfirmReceipt =>
+      status == OrderStatus.sent;
+
+  bool get canBeSent =>
+      status == OrderStatus.preparing &&
+      paymentStatus == PaymentStatus.paid;
+
+  factory OrderModel.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return OrderModel(
+      id: json['id'] as int,
+      userId: json['user_id'] as int?,
+      items: (json['items'] as List)
+          .map(
+            (item) => OrderItemModel.fromJson(
+              item as Map<String, dynamic>,
+            ),
+          )
+          .toList(),
+      orderDate: DateTime.parse(
+        json['created_at'] as String,
+      ),
+      location: json['location'] as String,
+      paymentMethod: PaymentMethod.values.byName(
+        json['payment_method'] as String,
+      ),
+      status: OrderStatus.values.byName(
+        json['status'] as String,
+      ),
+      paymentStatus: PaymentStatus.values.byName(
+        json['payment_status'] as String,
+      ),
     );
   }
 }

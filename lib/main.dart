@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:library_app/views/auth/welcome_screen.dart';
-import 'package:library_app/views/customer/book_details_screen.dart';
-import 'package:library_app/views/customer/home_screen.dart';
-
-import 'core/theme/app_theme.dart';
-import 'core/theme/app_strings.dart';
-import 'views/customer/main_screen.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:library_app/core/theme/app_theme.dart';
+import 'package:library_app/core/theme/app_strings.dart';
+import 'package:library_app/views/customer/main_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -20,7 +17,14 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: AppStrings.appName,
       theme: AppTheme.lightTheme,
-      home: const MainScreen()
+
+      locale: Locale(AppStrings.isArabic ? 'ar' : 'en'),
+
+      supportedLocales: const [Locale('ar'), Locale('en')],
+
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+
+      home: MainScreen(),
     );
   }
 }

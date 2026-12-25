@@ -1,5 +1,5 @@
 enum UserRole {
-  owner,
+  admin,
   borrower,
 }
 
@@ -15,4 +15,19 @@ class UserModel {
     required this.mobile,
     required this.role,
   });
+
+  bool get isAdmin => role == UserRole.admin;
+
+  factory UserModel.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return UserModel(
+      id: json['id'] as int,
+      fullName: json['name'] as String,
+      mobile: json['mobile'] as String,
+      role: UserRole.values.byName(
+        json['role'] as String,
+      ),
+    );
+  }
 }

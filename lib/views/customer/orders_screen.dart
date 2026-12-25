@@ -5,7 +5,7 @@ import '../../core/theme/app_strings.dart';
 import '../../models/order_model.dart';
 import '../../models/order_item_model.dart';
 
-class OrdersScreen extends StatelessWidget {
+class OrdersScreen extends StatefulWidget {
   final List<OrderModel> orders;
 
   const OrdersScreen({
@@ -13,29 +13,46 @@ class OrdersScreen extends StatelessWidget {
     required this.orders,
   });
 
+  @override
+  State<OrdersScreen> createState() =>
+      _OrdersScreenState();
+}
+
+class _OrdersScreenState extends State<OrdersScreen> {
+
   String formatDate(DateTime date) {
     return '${date.day}/${date.month}/${date.year}';
   }
 
   String getOrderStatus(OrderStatus status) {
     switch (status) {
-      case OrderStatus.pending:
-        return AppStrings.statusPending;
-      case OrderStatus.shipped:
-        return AppStrings.statusShipped;
+      case OrderStatus.preparing:
+        return AppStrings.statusPreparing;
+
+      case OrderStatus.sent:
+        return AppStrings.statusSent;
+
       case OrderStatus.received:
         return AppStrings.statusReceived;
+
+      case OrderStatus.cancelled:
+        return AppStrings.statusCancelled;
     }
   }
 
   Color getOrderStatusColor(OrderStatus status) {
     switch (status) {
-      case OrderStatus.pending:
+      case OrderStatus.preparing:
         return AppColors.statusPending;
-      case OrderStatus.shipped:
+
+      case OrderStatus.sent:
         return AppColors.statusShipped;
+
       case OrderStatus.received:
         return AppColors.statusReceived;
+
+      case OrderStatus.cancelled:
+        return AppColors.statusUnpaid;
     }
   }
 
@@ -43,6 +60,7 @@ class OrdersScreen extends StatelessWidget {
     switch (status) {
       case PaymentStatus.unpaid:
         return AppStrings.unpaid;
+
       case PaymentStatus.paid:
         return AppStrings.paid;
     }
@@ -50,37 +68,102 @@ class OrdersScreen extends StatelessWidget {
 
   String getPaymentMethod(PaymentMethod method) {
     switch (method) {
-      case PaymentMethod.cashOnDelivery:
-        return AppStrings.cashOnDelivery;
       case PaymentMethod.card:
         return AppStrings.card;
     }
   }
 
+  Future<void> confirmReceipt(OrderModel order) async {
+    if (!order.canConfirmReceipt) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return Directionality(
+          textDirection: AppStrings.textDirection,
+          child: AlertDialog(
+            title: Text(AppStrings.confirmReceipt),
+            content: Text(
+              AppStrings.confirmReceiptMessage,
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext, false);
+                },
+                child: Text(AppStrings.cancel),
+              ),
+
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext, true);
+                },
+                child: Text(AppStrings.confirm),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (!mounted || confirmed != true) return;
+
+    final index = widget.orders.indexOf(order);
+
+    if (index == -1) return;
+
+    if (!widget.orders[index].canConfirmReceipt) return;
+
+    final updatedOrder = OrderModel(
+      id: order.id,
+      userId: order.userId,
+      items: order.items,
+      orderDate: order.orderDate,
+      location: order.location,
+      paymentMethod: order.paymentMethod,
+      paymentStatus: order.paymentStatus,
+      status: OrderStatus.received,
+    );
+
+    setState(() {
+      widget.orders[index] = updatedOrder;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppStrings.receiptSuccess),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(context),
+    return Directionality(
+      textDirection: AppStrings.textDirection,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(context),
 
-            Expanded(
-              child: orders.isEmpty
-                  ? _buildEmptyOrders()
-                  : ListView.builder(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: orders.length,
-                      itemBuilder: (context, index) {
-                        final order =
-                            orders[orders.length - 1 - index];
+              Expanded(
+                child: widget.orders.isEmpty
+                    ? _buildEmptyOrders()
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: widget.orders.length,
+                        itemBuilder: (context, index) {
+                          final order = widget.orders[
+                            widget.orders.length - 1 - index
+                          ];
 
-                        return _buildOrderCard(order);
-                      },
-                    ),
-            ),
-          ],
+                          return _buildOrderCard(order);
+                        },
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -89,7 +172,9 @@ class OrdersScreen extends StatelessWidget {
   Widget _buildHeader(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+      padding: const EdgeInsets.fromLTRB(
+        20, 16, 20, 28,
+      ),
       decoration: const BoxDecoration(
         color: AppColors.primary,
         borderRadius: BorderRadius.vertical(
@@ -99,9 +184,7 @@ class OrdersScreen extends StatelessWidget {
       child: Column(
         children: [
           Row(
-            mainAxisAlignment: AppStrings.isArabic
-                ? MainAxisAlignment.end
-                : MainAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.start,
             children: [
               IconButton(
                 onPressed: () {
@@ -187,10 +270,13 @@ class OrdersScreen extends StatelessWidget {
                   Icons.receipt_long,
                   color: AppColors.primary,
                 ),
+
                 const SizedBox(width: 8),
+
                 Expanded(
                   child: Text(
-                    '${AppStrings.orderNumber}: ${order.id ?? '-'}',
+                    '${AppStrings.orderNumber}: '
+                    '${order.id ?? '-'}',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
@@ -245,7 +331,8 @@ class OrdersScreen extends StatelessWidget {
             const SizedBox(height: 8),
 
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              mainAxisAlignment:
+                  MainAxisAlignment.spaceBetween,
               children: [
                 Text(
                   AppStrings.orderStatus,
@@ -254,6 +341,7 @@ class OrdersScreen extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -267,7 +355,9 @@ class OrdersScreen extends StatelessWidget {
                   child: Text(
                     getOrderStatus(order.status),
                     style: TextStyle(
-                      color: getOrderStatusColor(order.status),
+                      color: getOrderStatusColor(
+                        order.status,
+                      ),
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -278,7 +368,8 @@ class OrdersScreen extends StatelessWidget {
             const Divider(height: 24),
 
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              mainAxisAlignment:
+                  MainAxisAlignment.spaceBetween,
               children: [
                 Text(
                   AppStrings.total,
@@ -288,6 +379,7 @@ class OrdersScreen extends StatelessWidget {
                     color: AppColors.textPrimary,
                   ),
                 ),
+
                 Text(
                   order.totalPrice.toStringAsFixed(2),
                   style: const TextStyle(
@@ -298,6 +390,25 @@ class OrdersScreen extends StatelessWidget {
                 ),
               ],
             ),
+
+            if (order.canConfirmReceipt) ...[
+              const SizedBox(height: 16),
+
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () => confirmReceipt(order),
+                  icon: const Icon(
+                    Icons.check_circle_outline,
+                  ),
+                  label: Text(AppStrings.confirmReceipt),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.textOnDark,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -363,7 +474,12 @@ class OrdersScreen extends StatelessWidget {
                 ),
 
                 _infoRow(
-                  AppStrings.price,
+                  AppStrings.unitPrice,
+                  item.unitPrice.toStringAsFixed(2),
+                ),
+
+                _infoRow(
+                  AppStrings.subtotal,
                   item.totalPrice.toStringAsFixed(2),
                 ),
               ],
@@ -403,6 +519,7 @@ class OrdersScreen extends StatelessWidget {
               ),
             ),
           ),
+
           Expanded(
             flex: 3,
             child: Text(

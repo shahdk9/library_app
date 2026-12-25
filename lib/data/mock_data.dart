@@ -3,21 +3,36 @@ import '../models/category_model.dart';
 
 class MockData {
   static final List<CategoryModel> categories = [
-    CategoryModel(id: 1, nameAr: 'أدب', nameEn: 'Literature'),
-    CategoryModel(id: 2, nameAr: 'علوم', nameEn: 'Science'),
-    CategoryModel(id: 3, nameAr: 'تقنية', nameEn: 'Technology'),
-    CategoryModel(id: 4, nameAr: 'تطوير الذات', nameEn: 'Self-Development'),
+    CategoryModel(
+      id: 1,
+      nameAr: 'أدب',
+      nameEn: 'Literature',
+    ),
+    CategoryModel(
+      id: 2,
+      nameAr: 'علوم',
+      nameEn: 'Science',
+    ),
+    CategoryModel(
+      id: 3,
+      nameAr: 'تقنية',
+      nameEn: 'Technology',
+    ),
+    CategoryModel(
+      id: 4,
+      nameAr: 'تطوير الذات',
+      nameEn: 'Self-Development',
+    ),
   ];
 
   static final List<BookModel> books = [
     BookModel(
       id: 1,
-      nameAr: 'العادات الذرية',
-      nameEn: 'Atomic Habits',
-      authorAr: 'جيمس كلير',
-      authorEn: 'James Clear',
+      name: 'العادات الذرية',
+      author: 'جيمس كلير',
       category: categories[3],
       quantity: 8,
+      pages: 320,
       price: 5.0,
       descriptionAr:
           'يتناول الكتاب كيفية بناء العادات الإيجابية والتخلص من العادات السلبية من خلال تغييرات صغيرة ومستمرة في الحياة اليومية.',
@@ -27,12 +42,11 @@ class MockData {
     ),
     BookModel(
       id: 2,
-      nameAr: 'مكتبة منتصف الليل',
-      nameEn: 'The Midnight Library',
-      authorAr: 'مات هيغ',
-      authorEn: 'Matt Haig',
+      name: 'مكتبة منتصف الليل',
+      author: 'مات هيغ',
       category: categories[0],
       quantity: 4,
+      pages: 304,
       price: 6.0,
       descriptionAr:
           'رواية تستكشف الخيارات المختلفة في الحياة والفرص التي قد تنتج عن اتخاذ قرارات مختلفة.',
@@ -42,12 +56,11 @@ class MockData {
     ),
     BookModel(
       id: 3,
-      nameAr: 'الخوارزميات ببساطة',
-      nameEn: 'Grokking Algorithms',
-      authorAr: 'أديتيا بهاجافا',
-      authorEn: 'Aditya Bhargava',
+      name: 'Grokking Algorithms',
+      author: 'Aditya Bhargava',
       category: categories[2],
       quantity: 10,
+      pages: 256,
       price: 8.0,
       descriptionAr:
           'كتاب يشرح الخوارزميات وهياكل البيانات باستخدام أمثلة ورسومات توضيحية مبسطة.',
@@ -57,12 +70,11 @@ class MockData {
     ),
     BookModel(
       id: 4,
-      nameAr: 'تاريخ موجز للزمان',
-      nameEn: 'A Brief History of Time',
-      authorAr: 'ستيفن هوكينغ',
-      authorEn: 'Stephen Hawking',
+      name: 'تاريخ موجز للزمان',
+      author: 'ستيفن هوكينغ',
       category: categories[1],
       quantity: 5,
+      pages: 212,
       price: 7.0,
       descriptionAr:
           'كتاب يتناول نشأة الكون والزمن والثقوب السوداء ومفاهيم الفيزياء الحديثة.',
@@ -72,12 +84,11 @@ class MockData {
     ),
     BookModel(
       id: 5,
-      nameAr: 'الكود النظيف',
-      nameEn: 'Clean Code',
-      authorAr: 'روبرت مارتن',
-      authorEn: 'Robert C. Martin',
+      name: 'Clean Code',
+      author: 'Robert C. Martin',
       category: categories[2],
       quantity: 7,
+      pages: 464,
       price: 9.0,
       descriptionAr:
           'دليل عملي لكتابة شيفرات برمجية نظيفة وواضحة وسهلة الصيانة.',
@@ -87,12 +98,11 @@ class MockData {
     ),
     BookModel(
       id: 6,
-      nameAr: 'أرض زيكولا',
-      nameEn: 'Zikola Land',
-      authorAr: 'عمرو عبد الحميد',
-      authorEn: 'Amr Abdel Hamid',
+      name: 'أرض زيكولا',
+      author: 'عمرو عبد الحميد',
       category: categories[0],
       quantity: 6,
+      pages: 288,
       price: 5.0,
       descriptionAr:
           'رواية خيالية تدور أحداثها في أرض غريبة يتعامل سكانها بوحدات الذكاء بدلاً من المال.',

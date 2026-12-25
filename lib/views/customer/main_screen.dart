@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'orders_screen.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_strings.dart';
+
 import '../../models/book_model.dart';
 import '../../models/cart_item_model.dart';
 import '../../models/order_model.dart';
@@ -12,6 +12,7 @@ import 'favourite_screen.dart';
 import 'book_details_screen.dart';
 import 'cart_screen.dart';
 import 'checkout_screen.dart';
+import 'orders_screen.dart';
 import 'profile_screen.dart';
 import 'notifications_screen.dart';
 
@@ -50,13 +51,30 @@ class _MainScreenState extends State<MainScreen> {
     if (!mounted) return;
 
     if (selectedQuantity != null) {
-      setState(() {
-        final existingIndex = cartItems.indexWhere(
-          (item) => item.bookId == book.id,
+      final existingIndex = cartItems.indexWhere(
+        (item) => item.bookId == book.id,
+      );
+
+      final existingQuantity = existingIndex != -1
+          ? cartItems[existingIndex].quantity
+          : 0;
+
+      final newQuantity =
+          existingQuantity + selectedQuantity;
+
+      if (newQuantity > book.quantity) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppStrings.insufficientQuantity),
+          ),
         );
 
+        return;
+      }
+
+      setState(() {
         if (existingIndex != -1) {
-          cartItems[existingIndex].quantity += selectedQuantity;
+          cartItems[existingIndex].quantity = newQuantity;
         } else {
           cartItems.add(
             CartItemModel(
@@ -101,7 +119,8 @@ class _MainScreenState extends State<MainScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => const NotificationsScreen(),
+        builder: (context) =>
+            const NotificationsScreen(),
       ),
     );
   }
@@ -148,12 +167,12 @@ class _MainScreenState extends State<MainScreen> {
 
       for (var item in order.items) {
         requestedQuantities.update(
-          item.book.id,
+          item.bookId,
           (quantity) => quantity + item.quantity,
           ifAbsent: () => item.quantity,
         );
 
-        books[item.book.id] = item.book;
+        books[item.bookId] = item.book;
       }
 
       final bool hasEnoughStock =
@@ -164,10 +183,8 @@ class _MainScreenState extends State<MainScreen> {
 
       if (!hasEnoughStock) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'عذراً، الكمية المطلوبة من بعض الكتب غير متوفرة.',
-            ),
+          SnackBar(
+            content: Text(AppStrings.insufficientQuantity),
           ),
         );
 
@@ -175,11 +192,6 @@ class _MainScreenState extends State<MainScreen> {
       }
 
       setState(() {
-        for (var entry in requestedQuantities.entries) {
-          final book = books[entry.key]!;
-          book.quantity -= entry.value;
-        }
-
         orders.add(numberedOrder);
         cartItems.clear();
       });
