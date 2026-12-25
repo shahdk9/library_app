@@ -51,7 +51,7 @@ class AppStrings {
 
   // --- تسجيل الدخول وإنشاء الحساب ---
 
-  static String get welcomeBack => isArabic ? 'أهلاً بعودتك' : 'Welcome Back';
+  static String get welcomeBack => isArabic ? 'ركنك الدافئ' : 'Your cozy corner ';
 
   static String get loginSubtitle =>
       isArabic ? 'سجّل دخولك لاستعارة الكتب' : 'Sign in to borrow books';

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:library_app/views/widgets/auth_header.dart';
+import 'package:library_app/views/widgets/kitabi_auth_page.dart';
 import 'package:pinput/pinput.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_strings.dart';
+import '../../core/theme/kitabi_typography.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
   final String mobile;
@@ -54,19 +55,15 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      KitabiTypography(builder: _buildWithKitabiTypography);
+
+  Widget _buildWithKitabiTypography(BuildContext context) {
     return Directionality(
       textDirection: AppStrings.textDirection,
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        body: SingleChildScrollView(
-          child: Column(
-            children: [
-              const AuthHeader(height: 260, showBackButton: true),
-
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 30),
-                child: Form(
+      child: KitabiAuthPage(
+        showBackButton: true,
+        content: Form(
                   key: _formKey,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -77,7 +74,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                         style: Theme.of(context).textTheme.headlineLarge,
                       ),
 
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 8),
 
                       Text(
                         AppStrings.resetPasswordSubtitle,
@@ -86,7 +83,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                             ?.copyWith(color: AppColors.textSecondary),
                       ),
 
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 5),
 
                       Text(
                         widget.mobile,
@@ -99,8 +96,14 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                         ),
                       ),
 
-                      const SizedBox(height: 28),
+                      const SizedBox(height: 16),
 
+                      Text(
+                        AppStrings.verificationCode,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
+                      const SizedBox(height: 8),
                       Directionality(
                         textDirection: TextDirection.ltr,
                         child: 
@@ -113,30 +116,32 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                             ],
                           
                             defaultPinTheme: PinTheme(
-                              width: 44,
-                              height: 56,
+                              width: ((MediaQuery.sizeOf(context).width - 72) / 6)
+                                  .clamp(28.0, 44.0).toDouble(),
+                              height: 48,
                               textStyle: const TextStyle(
                                 fontSize: 22,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.primary,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.surface,
+                                color: KitabiAuthPage.fieldColor,
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(color: AppColors.border),
                               ),
                             ),
                           
                             focusedPinTheme: PinTheme(
-                              width: 44,
-                              height: 56,
+                              width: ((MediaQuery.sizeOf(context).width - 72) / 6)
+                                  .clamp(28.0, 44.0).toDouble(),
+                              height: 48,
                               textStyle: const TextStyle(
                                 fontSize: 22,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.primary,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.surface,
+                                color: KitabiAuthPage.fieldColor,
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
                                   color: AppColors.primary,
@@ -172,7 +177,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                         ),
                       ),
 
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 8),
 
                       TextFormField(
                         controller: _passwordController,
@@ -208,7 +213,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                         },
                       ),
 
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 12),
 
                       TextFormField(
                         controller: _confirmPasswordController,
@@ -245,7 +250,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                         onFieldSubmitted: (_) => _resetPassword(),
                       ),
 
-                      const SizedBox(height: 30),
+                      const SizedBox(height: 18),
 
                       ElevatedButton(
                         onPressed: _resetPassword,
@@ -254,10 +259,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     ],
                   ),
                 ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

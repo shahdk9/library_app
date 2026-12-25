@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_strings.dart';
+import '../../core/theme/kitabi_typography.dart';
 import '../../models/order_model.dart';
 import '../../models/order_item_model.dart';
 
@@ -73,24 +75,31 @@ class _OrdersScreenState extends State<OrdersScreen> {
     }
   }
 
+  // ================= CONFIRM RECEIPT =================
+
   Future<void> confirmReceipt(OrderModel order) async {
     if (!order.canConfirmReceipt) return;
 
     final confirmed = await showDialog<bool>(
       context: context,
+
       builder: (dialogContext) {
         return Directionality(
           textDirection: AppStrings.textDirection,
+
           child: AlertDialog(
             title: Text(AppStrings.confirmReceipt),
+
             content: Text(
               AppStrings.confirmReceiptMessage,
             ),
+
             actions: [
               TextButton(
                 onPressed: () {
                   Navigator.pop(dialogContext, false);
                 },
+
                 child: Text(AppStrings.cancel),
               ),
 
@@ -98,6 +107,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 onPressed: () {
                   Navigator.pop(dialogContext, true);
                 },
+
                 child: Text(AppStrings.confirm),
               ),
             ],
@@ -138,83 +148,116 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return KitabiTypography(
+      builder: _buildWithKitabiTypography,
+    );
+  }
+
+  Widget _buildWithKitabiTypography(BuildContext context) {
     return Directionality(
       textDirection: AppStrings.textDirection,
+
       child: Scaffold(
         backgroundColor: AppColors.background,
-        body: SafeArea(
-          child: Column(
-            children: [
-              _buildHeader(context),
 
-              Expanded(
-                child: widget.orders.isEmpty
-                    ? _buildEmptyOrders()
-                    : ListView.builder(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: widget.orders.length,
-                        itemBuilder: (context, index) {
-                          final order = widget.orders[
-                            widget.orders.length - 1 - index
-                          ];
+        body: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.light.copyWith(
+            statusBarColor: Colors.transparent,
+          ),
 
-                          return _buildOrderCard(order);
-                        },
-                      ),
-              ),
-            ],
+          child: SafeArea(
+            top: false,
+
+            child: Column(
+              children: [
+                _buildHeader(context),
+
+                Expanded(
+                  child: widget.orders.isEmpty
+                      ? _buildEmptyOrders()
+                      : ListView.builder(
+                          padding: const EdgeInsets.all(16),
+
+                          itemCount: widget.orders.length,
+
+                          itemBuilder: (context, index) {
+                            final order = widget.orders[
+                              widget.orders.length - 1 - index
+                            ];
+
+                            return _buildOrderCard(order);
+                          },
+                        ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
+  // ================= HEADER =================
+
   Widget _buildHeader(BuildContext context) {
+    final topInset = MediaQuery.paddingOf(context).top;
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(
-        20, 16, 20, 28,
+
+      padding: EdgeInsets.fromLTRB(
+        20,
+        topInset + 10,
+        20,
+        24,
       ),
+
       decoration: const BoxDecoration(
-        color: AppColors.primary,
+        color: AppColors.darkBurgundy,
+
         borderRadius: BorderRadius.vertical(
-          bottom: Radius.circular(30),
+          bottom: Radius.circular(24),
         ),
       ),
+
       child: Column(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.start,
-            children: [
-              IconButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                },
-                icon: Icon(
-                  AppStrings.isArabic
-                      ? Icons.arrow_forward
-                      : Icons.arrow_back,
-                  color: AppColors.gold,
-                  size: 26,
-                ),
-              ),
-            ],
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+
+            child: BackButton(
+              color: const Color(0xFFF8EBD9),
+
+              onPressed: () {
+                Navigator.pop(context);
+              },
+            ),
           ),
 
           const Icon(
             Icons.receipt_long_outlined,
-            size: 42,
-            color: AppColors.textOnDark,
+
+            size: 36,
+
+            color: Color(0xFFF8EBD9),
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
 
           Text(
             AppStrings.myOrders,
-            style: const TextStyle(
-              color: AppColors.textOnDark,
-              fontSize: 26,
-              fontWeight: FontWeight.bold,
+
+            style: TextStyle(
+              color: const Color(0xFFF8EBD9),
+
+              fontFamily: KitabiTypography.headingFamily,
+
+              fontFamilyFallback:
+                  KitabiTypography.headingFallback,
+
+              fontSize: 24,
+
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
@@ -222,16 +265,23 @@ class _OrdersScreenState extends State<OrdersScreen> {
     );
   }
 
+  // ================= EMPTY ORDERS =================
+
   Widget _buildEmptyOrders() {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
+
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisAlignment:
+              MainAxisAlignment.center,
+
           children: [
             const Icon(
               Icons.receipt_long_outlined,
+
               size: 80,
+
               color: AppColors.primary,
             ),
 
@@ -239,6 +289,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
             Text(
               AppStrings.noOrders,
+
               style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -251,23 +302,35 @@ class _OrdersScreenState extends State<OrdersScreen> {
     );
   }
 
+  // ================= ORDER CARD =================
+
   Widget _buildOrderCard(OrderModel order) {
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(
+        bottom: 16,
+      ),
+
       color: AppColors.surface,
+
       elevation: 2,
+
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
       ),
+
       child: Padding(
         padding: const EdgeInsets.all(16),
+
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment:
+              CrossAxisAlignment.start,
+
           children: [
             Row(
               children: [
                 const Icon(
                   Icons.receipt_long,
+
                   color: AppColors.primary,
                 ),
 
@@ -277,9 +340,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   child: Text(
                     '${AppStrings.orderNumber}: '
                     '${order.id ?? '-'}',
+
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
+
                       fontSize: 16,
+
                       color: AppColors.textPrimary,
                     ),
                   ),
@@ -291,6 +357,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
             _infoRow(
               AppStrings.orderDate,
+
               formatDate(order.orderDate),
             ),
 
@@ -298,9 +365,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
             Text(
               AppStrings.orderDetails,
+
               style: const TextStyle(
                 fontWeight: FontWeight.bold,
+
                 fontSize: 16,
+
                 color: AppColors.primary,
               ),
             ),
@@ -315,49 +385,66 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
             _infoRow(
               AppStrings.deliveryLocation,
+
               order.location,
             ),
 
             _infoRow(
               AppStrings.paymentMethod,
+
               getPaymentMethod(order.paymentMethod),
             ),
 
             _infoRow(
               AppStrings.paymentStatus,
+
               getPaymentStatus(order.paymentStatus),
             ),
 
             const SizedBox(height: 8),
 
+            // Order status
+
             Row(
               mainAxisAlignment:
                   MainAxisAlignment.spaceBetween,
+
               children: [
                 Text(
                   AppStrings.orderStatus,
+
                   style: const TextStyle(
                     color: AppColors.textSecondary,
+
                     fontWeight: FontWeight.w600,
                   ),
                 ),
 
                 Container(
-                  padding: const EdgeInsets.symmetric(
+                  padding:
+                      const EdgeInsets.symmetric(
                     horizontal: 12,
+
                     vertical: 6,
                   ),
+
                   decoration: BoxDecoration(
-                    color: getOrderStatusColor(order.status)
-                        .withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(20),
+                    color: getOrderStatusColor(
+                      order.status,
+                    ).withAlpha(38),
+
+                    borderRadius:
+                        BorderRadius.circular(20),
                   ),
+
                   child: Text(
                     getOrderStatus(order.status),
+
                     style: TextStyle(
                       color: getOrderStatusColor(
                         order.status,
                       ),
+
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -367,43 +454,61 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
             const Divider(height: 24),
 
+            // Total
+
             Row(
               mainAxisAlignment:
                   MainAxisAlignment.spaceBetween,
+
               children: [
                 Text(
                   AppStrings.total,
+
                   style: const TextStyle(
                     fontSize: 16,
+
                     fontWeight: FontWeight.bold,
+
                     color: AppColors.textPrimary,
                   ),
                 ),
 
                 Text(
                   order.totalPrice.toStringAsFixed(2),
+
                   style: const TextStyle(
                     fontSize: 18,
+
                     fontWeight: FontWeight.bold,
+
                     color: AppColors.primary,
                   ),
                 ),
               ],
             ),
 
+            // Confirm receipt button
+
             if (order.canConfirmReceipt) ...[
               const SizedBox(height: 16),
 
               SizedBox(
                 width: double.infinity,
+
                 child: ElevatedButton.icon(
                   onPressed: () => confirmReceipt(order),
+
                   icon: const Icon(
                     Icons.check_circle_outline,
                   ),
-                  label: Text(AppStrings.confirmReceipt),
+
+                  label: Text(
+                    AppStrings.confirmReceipt,
+                  ),
+
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
+
                     foregroundColor: AppColors.textOnDark,
                   ),
                 ),
@@ -415,31 +520,54 @@ class _OrdersScreenState extends State<OrdersScreen> {
     );
   }
 
+  // ================= ORDER ITEM =================
+
   Widget _buildOrderItem(OrderItemModel item) {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 10),
+
+      margin: const EdgeInsets.only(
+        bottom: 10,
+      ),
+
       padding: const EdgeInsets.all(12),
+
       decoration: BoxDecoration(
         color: AppColors.background,
-        borderRadius: BorderRadius.circular(12),
+
+        borderRadius:
+            BorderRadius.circular(12),
+
         border: Border.all(
           color: AppColors.border,
         ),
       ),
+
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment:
+            CrossAxisAlignment.start,
+
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius:
+                BorderRadius.circular(8),
+
             child: item.book.image != null &&
                     item.book.image!.isNotEmpty
                 ? Image.asset(
                     item.book.image!,
+
                     width: 75,
+
                     height: 100,
+
                     fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) {
+
+                    errorBuilder: (
+                      context,
+                      error,
+                      stackTrace,
+                    ) {
                       return _buildImagePlaceholder();
                     },
                   )
@@ -450,13 +578,18 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
           Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
+
               children: [
                 Text(
                   item.book.name,
+
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
+
                     fontSize: 15,
+
                     color: AppColors.textPrimary,
                   ),
                 ),
@@ -465,21 +598,25 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
                 _infoRow(
                   AppStrings.quantity,
+
                   item.quantity.toString(),
                 ),
 
                 _infoRow(
                   AppStrings.returnDate,
+
                   formatDate(item.dueDate),
                 ),
 
                 _infoRow(
                   AppStrings.unitPrice,
+
                   item.unitPrice.toStringAsFixed(2),
                 ),
 
                 _infoRow(
                   AppStrings.subtotal,
+
                   item.totalPrice.toStringAsFixed(2),
                 ),
               ],
@@ -490,31 +627,48 @@ class _OrdersScreenState extends State<OrdersScreen> {
     );
   }
 
+  // ================= IMAGE PLACEHOLDER =================
+
   Widget _buildImagePlaceholder() {
     return Container(
       width: 75,
+
       height: 100,
+
       color: AppColors.surface,
+
       child: const Icon(
         Icons.auto_stories_rounded,
+
         size: 35,
+
         color: AppColors.primary,
       ),
     );
   }
 
+  // ================= INFORMATION ROW =================
+
   Widget _infoRow(String title, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(
+        vertical: 4,
+      ),
+
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment:
+            CrossAxisAlignment.start,
+
         children: [
           Expanded(
             flex: 2,
+
             child: Text(
               title,
+
               style: const TextStyle(
                 color: AppColors.textSecondary,
+
                 fontSize: 13,
               ),
             ),
@@ -522,12 +676,17 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
           Expanded(
             flex: 3,
+
             child: Text(
               value,
+
               textAlign: TextAlign.end,
+
               style: const TextStyle(
                 color: AppColors.textPrimary,
+
                 fontSize: 13,
+
                 fontWeight: FontWeight.w600,
               ),
             ),

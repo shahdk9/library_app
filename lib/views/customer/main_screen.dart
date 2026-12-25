@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_strings.dart';
+import '../../core/theme/kitabi_typography.dart';
 
 import '../../models/book_model.dart';
 import '../../models/cart_item_model.dart';
@@ -207,7 +208,10 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      KitabiTypography(builder: _buildWithKitabiTypography);
+
+  Widget _buildWithKitabiTypography(BuildContext context) {
     final cartCount = cartItems.fold<int>(
       0,
       (sum, item) => sum + item.quantity,

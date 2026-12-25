@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:library_app/views/widgets/auth_header.dart';
+import 'package:library_app/views/widgets/kitabi_auth_page.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_strings.dart';
+import '../../core/theme/kitabi_typography.dart';
 
 import 'reset_password_screen.dart';
 
@@ -69,24 +70,15 @@ class _ForgotPasswordScreenState
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      KitabiTypography(builder: _buildWithKitabiTypography);
+
+  Widget _buildWithKitabiTypography(BuildContext context) {
     return Directionality(
       textDirection: AppStrings.textDirection,
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        body: SingleChildScrollView(
-          child: Column(
-            children: [
-              const AuthHeader(
-                height: 280,
-                showBackButton: true,
-              ),
-
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  24, 85, 24, 30,
-                ),
-                child: Form(
+      child: KitabiAuthPage(
+        showBackButton: true,
+        content: Form(
                   key: _formKey,
                   child: Column(
                     crossAxisAlignment:
@@ -100,7 +92,7 @@ class _ForgotPasswordScreenState
                             .headlineLarge,
                       ),
 
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 8),
 
                       Text(
                         AppStrings.forgotPasswordSubtitle,
@@ -113,7 +105,7 @@ class _ForgotPasswordScreenState
                             ),
                       ),
 
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 24),
 
                       TextFormField(
                         controller: _mobileController,
@@ -146,7 +138,7 @@ class _ForgotPasswordScreenState
                         onFieldSubmitted: (_) => _sendCode(),
                       ),
 
-                      const SizedBox(height: 30),
+                      const SizedBox(height: 20),
 
                       ElevatedButton(
                         onPressed: _sendCode,
@@ -155,10 +147,6 @@ class _ForgotPasswordScreenState
                     ],
                   ),
                 ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:library_app/views/widgets/auth_header.dart';
+import 'package:library_app/views/widgets/kitabi_auth_page.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_strings.dart';
+import '../../core/theme/kitabi_typography.dart';
 
 import 'login_screen.dart';
 
@@ -58,24 +59,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      KitabiTypography(builder: _buildWithKitabiTypography);
+
+  Widget _buildWithKitabiTypography(BuildContext context) {
     return Directionality(
       textDirection: AppStrings.textDirection,
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        body: SingleChildScrollView(
-          child: Column(
-            children: [
-              AuthHeader(
-                height: 300,
-                showBackButton: true,
-              ),
-
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  24, 30, 24, 30,
-                ),
-                child: Form(
+      child: KitabiAuthPage(
+        showBackButton: true,
+        content: Form(
                   key: _formKey,
                   child: Column(
                     crossAxisAlignment:
@@ -89,7 +81,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             .headlineLarge,
                       ),
 
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
 
                       Text(
                         AppStrings.registerSubtitle,
@@ -102,7 +94,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                       ),
 
-                      const SizedBox(height: 26),
+                      const SizedBox(height: 20),
 
                       TextFormField(
                         controller: _nameController,
@@ -126,7 +118,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         },
                       ),
 
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 10),
 
                       TextFormField(
                         controller: _mobileController,
@@ -158,7 +150,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         },
                       ),
 
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 10),
 
                       TextFormField(
                         controller: _passwordController,
@@ -199,7 +191,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         },
                       ),
 
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 10),
 
                       TextFormField(
                         controller: _confirmPasswordController,
@@ -238,14 +230,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         onFieldSubmitted: (_) => _register(),
                       ),
 
-                      const SizedBox(height: 26),
+                      const SizedBox(height: 20),
 
                       ElevatedButton(
                         onPressed: _register,
                         child: Text(AppStrings.register),
                       ),
 
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 10),
 
                       Wrap(
                         alignment: WrapAlignment.center,
@@ -271,10 +263,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ],
                   ),
                 ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

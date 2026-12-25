@@ -6,6 +6,7 @@ import '../customer/main_screen.dart';
 import '../widgets/animated_library_scene.dart';
 import 'login_screen.dart';
 import 'register_screen.dart';
+import '../../core/theme/kitabi_typography.dart';
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -15,10 +16,18 @@ class WelcomeScreen extends StatefulWidget {
 }
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
-  @override
-  Widget build(BuildContext context) {
-    final arabic = AppStrings.isArabic;
-    final theme = Theme.of(context);
+ @override
+Widget build(BuildContext context) {
+  if (AppStrings.isArabic) {
+    return KitabiTypography(builder: _buildWelcome);
+  }
+
+  return _buildWelcome(context);
+}
+
+Widget _buildWelcome(BuildContext context) {
+  final arabic = AppStrings.isArabic;
+  final theme = Theme.of(context);
 
     return Directionality(
       textDirection: AppStrings.textDirection,

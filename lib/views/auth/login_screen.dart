@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:library_app/views/widgets/auth_header.dart';
+import 'package:library_app/views/widgets/kitabi_auth_page.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_strings.dart';
+import '../../core/theme/kitabi_typography.dart';
 
 import 'register_screen.dart';
 import 'forgot_password_screen.dart';
@@ -74,25 +75,16 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      KitabiTypography(builder: _buildWithKitabiTypography);
+
+  Widget _buildWithKitabiTypography(BuildContext context) {
     return Directionality(
       textDirection: AppStrings.textDirection,
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        body: SingleChildScrollView(
-          child: Column(
-            children: [
-              AuthHeader(
-                height: 320,
-                subtitle: AppStrings.welcomeBack,
-                showBackButton: true,
-              ),
-
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  24, 24, 24, 30,
-                ),
-                child: Form(
+      child: KitabiAuthPage(
+        subtitle: AppStrings.welcomeBack,
+        showBackButton: true,
+        content: Form(
                   key: _formKey,
                   child: Column(
                     crossAxisAlignment:
@@ -106,7 +98,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             .headlineLarge,
                       ),
 
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
 
                       Text(
                         AppStrings.loginSubtitle,
@@ -119,7 +111,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                       ),
 
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 22),
 
                       TextFormField(
                         controller: _mobileController,
@@ -151,7 +143,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         },
                       ),
 
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 12),
 
                       TextFormField(
                         controller: _passwordController,
@@ -189,7 +181,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         onFieldSubmitted: (_) => _login(),
                       ),
 
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
 
                       Align(
                         alignment: AlignmentDirectional.centerEnd,
@@ -205,14 +197,14 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
 
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 12),
 
                       ElevatedButton(
                         onPressed: _login,
                         child: Text(AppStrings.login),
                       ),
 
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 8),
 
                       Wrap(
                         alignment: WrapAlignment.center,
@@ -238,10 +230,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     ],
                   ),
                 ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
