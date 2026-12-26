@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class AppStrings {
   // --- إعدادات اللغة ---
 
-  static bool isArabic = true;
+  static bool isArabic = false;
 
   static TextDirection get textDirection =>
       isArabic ? TextDirection.rtl : TextDirection.ltr;
@@ -430,4 +430,39 @@ class AppStrings {
   static String get receiptSuccess => isArabic
       ? 'تم تأكيد استلام الطلب بنجاح'
       : 'Order receipt confirmed successfully';
+      // ==================== Onboarding ====================
+
+// First page
+static String get onboardingTitle1 => isArabic
+    ? 'عالم من الكتب بين يديك'
+    : 'A World of Books at Your Fingertips';
+
+static String get onboardingDescription1 => isArabic
+    ? 'رحلتك مع القراءة تبدأ من هنا.'
+    : 'Your reading journey starts here.';
+
+// Second page
+static String get onboardingTitle2 => isArabic
+    ? 'اكتشف كتابك القادم'
+    : 'Discover Your Next Read';
+
+static String get onboardingDescription2 => isArabic
+    ? 'تصفح التصنيفات واعثر على كتبك المفضلة.'
+    : 'Explore categories and find your favorite books.';
+
+// Third page
+static String get onboardingTitle3 => isArabic
+    ? 'استعر كتبك بكل سهولة'
+    : 'Borrow Books with Ease';
+
+static String get onboardingDescription3 => isArabic
+    ? 'اطلب كتبك وتابع استعاراتك من مكان واحد.'
+    : 'Borrow books and track your requests in one place.';
+
+// Onboarding buttons
+static String get skip =>
+    isArabic ? 'تخطي' : 'Skip';
+
+static String get getStarted =>
+    isArabic ? 'ابدأ الآن' : 'Get Started';
 }

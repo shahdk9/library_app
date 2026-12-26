@@ -73,7 +73,7 @@ class _CartScreenState extends State<CartScreen> {
                                       ? Image.asset(
                                           book.image!,
                                           fit: BoxFit.contain,
-                                          errorBuilder: (_, __, ___) =>
+                                          errorBuilder: (_, _, _) =>
                                               const Icon(
                                             Icons.auto_stories,
                                             size: 40,

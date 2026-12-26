@@ -349,7 +349,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   ),
                   decoration: BoxDecoration(
                     color: getOrderStatusColor(order.status)
-                        .withOpacity(0.15),
+                        .withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
