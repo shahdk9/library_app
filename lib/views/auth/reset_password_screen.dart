@@ -62,10 +62,14 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         body: SingleChildScrollView(
           child: Column(
             children: [
-              const AuthHeader(height: 260, showBackButton: true),
+              const AuthHeader(
+                height: 230,
+                logoSize: 145,
+                showBackButton: true,
+              ),
 
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 30),
+                padding: const EdgeInsets.fromLTRB(24, 40, 24, 30),
                 child: Form(
                   key: _formKey,
                   child: Column(
@@ -103,62 +107,61 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
                       Directionality(
                         textDirection: TextDirection.ltr,
-                        child: 
-                            Pinput(
-                            length: 6,
-                            controller: _otpController,
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                            ],
-                          
-                            defaultPinTheme: PinTheme(
-                              width: 44,
-                              height: 56,
-                              textStyle: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.primary,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.surface,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: AppColors.border),
-                              ),
+                        child: Pinput(
+                          length: 6,
+                          controller: _otpController,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
+
+                          defaultPinTheme: PinTheme(
+                            width: 44,
+                            height: 56,
+                            textStyle: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primary,
                             ),
-                          
-                            focusedPinTheme: PinTheme(
-                              width: 44,
-                              height: 56,
-                              textStyle: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.primary,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.surface,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: AppColors.primary,
-                                  width: 2,
-                                ),
-                              ),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.border),
                             ),
-                          
-                            separatorBuilder: (index) => const SizedBox(width: 5),
-                          
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return AppStrings.requiredField;
-                              }
-                          
-                              if (!RegExp(r'^[0-9]{6}$').hasMatch(value)) {
-                                return AppStrings.invalidCodeFormat;
-                              }
-                          
-                              return null;
-                            },
                           ),
+
+                          focusedPinTheme: PinTheme(
+                            width: 44,
+                            height: 56,
+                            textStyle: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primary,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: AppColors.primary,
+                                width: 2,
+                              ),
+                            ),
+                          ),
+
+                          separatorBuilder: (index) => const SizedBox(width: 5),
+
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return AppStrings.requiredField;
+                            }
+
+                            if (!RegExp(r'^[0-9]{6}$').hasMatch(value)) {
+                              return AppStrings.invalidCodeFormat;
+                            }
+
+                            return null;
+                          },
+                        ),
                       ),
 
                       Align(

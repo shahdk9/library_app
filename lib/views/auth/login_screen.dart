@@ -4,14 +4,21 @@ import 'package:library_app/views/widgets/auth_header.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_strings.dart';
 
+import '../customer/main_screen.dart';
 import 'register_screen.dart';
 import 'forgot_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final bool showGuestOption;
+
+  const LoginScreen({
+    super.key,
+    this.showGuestOption = false,
+  });
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  State<LoginScreen> createState() =>
+      _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
@@ -31,6 +38,16 @@ class _LoginScreenState extends State<LoginScreen> {
     _mobileController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  void _continueAsGuest() {
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const MainScreen(),
+      ),
+      (route) => false,
+    );
   }
 
   void _login() {
@@ -82,15 +99,15 @@ class _LoginScreenState extends State<LoginScreen> {
         body: SingleChildScrollView(
           child: Column(
             children: [
-              AuthHeader(
-                height: 320,
-                subtitle: AppStrings.welcomeBack,
+              const AuthHeader(
+                height: 290,
+                logoSize: 155,
                 showBackButton: true,
               ),
 
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                  24, 24, 24, 30,
+                  24, 50, 24, 30,
                 ),
                 child: Form(
                   key: _formKey,
@@ -99,7 +116,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        AppStrings.login,
+                        AppStrings.welcomeBack,
                         textAlign: TextAlign.center,
                         style: Theme.of(context)
                             .textTheme
@@ -141,9 +158,8 @@ class _LoginScreenState extends State<LoginScreen> {
                             return AppStrings.requiredField;
                           }
 
-                          if (!RegExp(
-                            r'^\+?[0-9]{7,15}$',
-                          ).hasMatch(value.trim())) {
+                          if (!RegExp(r'^\+?[0-9]{7,15}$')
+                              .hasMatch(value.trim())) {
                             return AppStrings.invalidPhoneNumber;
                           }
 
@@ -235,6 +251,67 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ],
                       ),
+
+                      // Guest mode
+                      if (widget.showGuestOption) ...[
+                        const SizedBox(height: 16),
+
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Divider(
+                                color: AppColors.border,
+                              ),
+                            ),
+
+                            Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              child: Text(
+                                AppStrings.or,
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ),
+
+                            const Expanded(
+                              child: Divider(
+                                color: AppColors.border,
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        SizedBox(
+                          width: double.infinity,
+                          height: 50,
+                          child: OutlinedButton(
+                            onPressed: _continueAsGuest,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.primary,
+                              side: const BorderSide(
+                                color: AppColors.primary,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius:
+                                    BorderRadius.circular(14),
+                              ),
+                            ),
+                            child: Text(
+                              AppStrings.continueAsGuest,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

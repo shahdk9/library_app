@@ -6,6 +6,9 @@ import '../../core/theme/app_strings.dart';
 import '../../models/book_model.dart';
 import '../../models/cart_item_model.dart';
 import '../../models/order_model.dart';
+import '../../models/user_model.dart';
+
+import '../auth/login_screen.dart';
 
 import 'home_screen.dart';
 import 'favourite_screen.dart';
@@ -17,20 +20,96 @@ import 'profile_screen.dart';
 import 'notifications_screen.dart';
 
 class MainScreen extends StatefulWidget {
-  const MainScreen({super.key});
+  final UserModel? user;
+
+  const MainScreen({
+    super.key,
+    this.user,
+  });
 
   @override
-  State<MainScreen> createState() => _MainScreenState();
+  State<MainScreen> createState() =>
+      _MainScreenState();
 }
 
 class _MainScreenState extends State<MainScreen> {
   int selectedIndex = 0;
 
+  bool get isGuest => widget.user == null;
+
   final Set<int> favoriteBookIds = {};
   final List<CartItemModel> cartItems = [];
   final List<OrderModel> orders = [];
 
+  Future<void> openLogin() async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) {
+      return Directionality(
+        textDirection: AppStrings.textDirection,
+        child: AlertDialog(
+          backgroundColor: AppColors.background,
+
+          icon: const Icon(
+            Icons.lock_outline,
+            color: AppColors.primary,
+            size: 40,
+          ),
+
+          title: Text(
+            AppStrings.loginRequired,
+            textAlign: TextAlign.center,
+          ),
+
+          content: Text(
+            AppStrings.loginRequiredMessage,
+            textAlign: TextAlign.center,
+          ),
+
+          actionsAlignment: MainAxisAlignment.center,
+
+          actions: [
+            OutlinedButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: Text(AppStrings.cancel),
+            ),
+
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              child: Text(AppStrings.login),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+
+  if (!mounted || confirmed != true) return;
+
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => const LoginScreen(),
+    ),
+  );
+}
+
+  bool requireLogin() {
+    if (isGuest) {
+      openLogin();
+      return false;
+    }
+
+    return true;
+  }
+
   void toggleFavorite(BookModel book) {
+    if (!requireLogin()) return;
+
     setState(() {
       if (favoriteBookIds.contains(book.id)) {
         favoriteBookIds.remove(book.id);
@@ -44,50 +123,57 @@ class _MainScreenState extends State<MainScreen> {
     final selectedQuantity = await Navigator.push<int>(
       context,
       MaterialPageRoute(
-        builder: (context) => BookDetailsScreen(book: book),
+        builder: (context) => BookDetailsScreen(
+          book: book,
+          onLoginRequired: isGuest ? openLogin : null,
+        ),
       ),
     );
 
     if (!mounted) return;
 
-    if (selectedQuantity != null) {
-      final existingIndex = cartItems.indexWhere(
-        (item) => item.bookId == book.id,
+    if (selectedQuantity == null || isGuest) return;
+
+    final existingIndex = cartItems.indexWhere(
+      (item) => item.bookId == book.id,
+    );
+
+    final existingQuantity = existingIndex != -1
+        ? cartItems[existingIndex].quantity
+        : 0;
+
+    final newQuantity =
+        existingQuantity + selectedQuantity;
+
+    if (newQuantity > book.quantity) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.insufficientQuantity,
+          ),
+        ),
       );
 
-      final existingQuantity = existingIndex != -1
-          ? cartItems[existingIndex].quantity
-          : 0;
+      return;
+    }
 
-      final newQuantity =
-          existingQuantity + selectedQuantity;
-
-      if (newQuantity > book.quantity) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppStrings.insufficientQuantity),
+    setState(() {
+      if (existingIndex != -1) {
+        cartItems[existingIndex].quantity = newQuantity;
+      } else {
+        cartItems.add(
+          CartItemModel(
+            book: book,
+            quantity: selectedQuantity,
           ),
         );
-
-        return;
       }
-
-      setState(() {
-        if (existingIndex != -1) {
-          cartItems[existingIndex].quantity = newQuantity;
-        } else {
-          cartItems.add(
-            CartItemModel(
-              book: book,
-              quantity: selectedQuantity,
-            ),
-          );
-        }
-      });
-    }
+    });
   }
 
   void openCart() {
+    if (!requireLogin()) return;
+
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -105,6 +191,8 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   void openOrders() {
+    if (!requireLogin()) return;
+
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -116,6 +204,8 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   void openNotifications() {
+    if (!requireLogin()) return;
+
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -126,6 +216,8 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   void openFavorites() {
+    if (!requireLogin()) return;
+
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -139,6 +231,8 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   Future<void> openCheckout() async {
+    if (!requireLogin()) return;
+
     final order = await Navigator.push<OrderModel>(
       context,
       MaterialPageRoute(
@@ -184,7 +278,9 @@ class _MainScreenState extends State<MainScreen> {
       if (!hasEnoughStock) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(AppStrings.insufficientQuantity),
+            content: Text(
+              AppStrings.insufficientQuantity,
+            ),
           ),
         );
 
@@ -249,6 +345,10 @@ class _MainScreenState extends State<MainScreen> {
           height: 70,
 
           onDestinationSelected: (index) {
+            if (index == 1 && !requireLogin()) {
+              return;
+            }
+
             setState(() {
               selectedIndex = index;
             });

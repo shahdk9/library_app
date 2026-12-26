@@ -6,10 +6,12 @@ import '../../models/book_model.dart';
 
 class BookDetailsScreen extends StatefulWidget {
   final BookModel book;
+  final VoidCallback? onLoginRequired;
 
   const BookDetailsScreen({
     super.key,
     required this.book,
+    this.onLoginRequired,
   });
 
   @override
@@ -19,7 +21,6 @@ class BookDetailsScreen extends StatefulWidget {
 
 class _BookDetailsScreenState
     extends State<BookDetailsScreen> {
-
   int selectedQuantity = 1;
 
   double get totalPrice {
@@ -188,7 +189,8 @@ class _BookDetailsScreenState
               const SizedBox(height: 10),
 
               Text(
-                book.description ?? AppStrings.noDescription,
+                book.description ??
+                    AppStrings.noDescription,
                 style: Theme.of(context)
                     .textTheme
                     .bodyMedium
@@ -254,6 +256,11 @@ class _BookDetailsScreenState
                 onPressed: !book.isAvailable
                     ? null
                     : () {
+                        if (widget.onLoginRequired != null) {
+                          widget.onLoginRequired!();
+                          return;
+                        }
+
                         Navigator.pop(
                           context,
                           selectedQuantity,
@@ -301,7 +308,9 @@ class _BookDetailsScreenState
           Text(
             label,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall,
+            style: Theme.of(context)
+                .textTheme
+                .bodySmall,
           ),
 
           const SizedBox(height: 6),

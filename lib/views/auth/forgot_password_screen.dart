@@ -9,21 +9,14 @@ import 'reset_password_screen.dart';
 class ForgotPasswordScreen extends StatefulWidget {
   final String initialMobile;
 
-  const ForgotPasswordScreen({
-    super.key,
-    this.initialMobile = '',
-  });
+  const ForgotPasswordScreen({super.key, this.initialMobile = ''});
 
   @override
-  State<ForgotPasswordScreen> createState() =>
-      _ForgotPasswordScreenState();
+  State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
 }
 
-class _ForgotPasswordScreenState
-    extends State<ForgotPasswordScreen> {
-
-  final GlobalKey<FormState> _formKey =
-      GlobalKey<FormState>();
+class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   late final TextEditingController _mobileController;
 
@@ -31,9 +24,7 @@ class _ForgotPasswordScreenState
   void initState() {
     super.initState();
 
-    _mobileController = TextEditingController(
-      text: widget.initialMobile,
-    );
+    _mobileController = TextEditingController(text: widget.initialMobile);
   }
 
   @override
@@ -49,15 +40,12 @@ class _ForgotPasswordScreenState
 
     FocusScope.of(context).unfocus();
 
-    final String mobile =
-        _mobileController.text.trim();
+    final String mobile = _mobileController.text.trim();
 
     final bool? completed = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (context) => ResetPasswordScreen(
-          mobile: mobile,
-        ),
+        builder: (context) => ResetPasswordScreen(mobile: mobile),
       ),
     );
 
@@ -78,26 +66,22 @@ class _ForgotPasswordScreenState
           child: Column(
             children: [
               const AuthHeader(
-                height: 280,
+                height: 230,
+                logoSize: 145,
                 showBackButton: true,
               ),
 
               Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  24, 85, 24, 30,
-                ),
+                padding: const EdgeInsets.fromLTRB(24, 65, 24, 30),
                 child: Form(
                   key: _formKey,
                   child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.stretch,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
                         AppStrings.forgotPassword,
                         textAlign: TextAlign.center,
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineLarge,
+                        style: Theme.of(context).textTheme.headlineLarge,
                       ),
 
                       const SizedBox(height: 12),
@@ -105,12 +89,8 @@ class _ForgotPasswordScreenState
                       Text(
                         AppStrings.forgotPasswordSubtitle,
                         textAlign: TextAlign.center,
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodyMedium
-                            ?.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: AppColors.textSecondary),
                       ),
 
                       const SizedBox(height: 32),
@@ -120,24 +100,18 @@ class _ForgotPasswordScreenState
                         keyboardType: TextInputType.phone,
                         textDirection: TextDirection.ltr,
                         textInputAction: TextInputAction.done,
-                        autofillHints: const [
-                          AutofillHints.telephoneNumber,
-                        ],
+                        autofillHints: const [AutofillHints.telephoneNumber],
                         decoration: InputDecoration(
                           labelText: AppStrings.phoneNumber,
-                          prefixIcon: const Icon(
-                            Icons.phone_outlined,
-                          ),
+                          prefixIcon: const Icon(Icons.phone_outlined),
                         ),
                         validator: (value) {
-                          if (value == null ||
-                              value.trim().isEmpty) {
+                          if (value == null || value.trim().isEmpty) {
                             return AppStrings.requiredField;
                           }
 
-                          if (!RegExp(
-                            r'^\+?[0-9]{7,15}$',
-                          ).hasMatch(value.trim())) {
+                          if (!RegExp(r'^\+?[0-9]{7,15}$')
+                              .hasMatch(value.trim())) {
                             return AppStrings.invalidPhoneNumber;
                           }
 

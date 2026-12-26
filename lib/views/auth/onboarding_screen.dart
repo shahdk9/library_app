@@ -39,7 +39,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _goToLogin() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => LoginScreen()),
+      MaterialPageRoute(
+        builder: (context) => const LoginScreen(showGuestOption: true),
+      ),
     );
   }
 
@@ -229,7 +231,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       height: 8,
 
                       decoration: BoxDecoration(
-                        color: isActive ? _gold : _cream.withValues(alpha: 0.35),
+                        color: isActive
+                            ? _gold
+                            : _cream.withValues(alpha: 0.35),
 
                         borderRadius: BorderRadius.circular(10),
                       ),

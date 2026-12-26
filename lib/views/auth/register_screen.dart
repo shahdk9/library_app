@@ -10,22 +10,17 @@ class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
   @override
-  State<RegisterScreen> createState() =>
-      _RegisterScreenState();
+  State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
-  final GlobalKey<FormState> _formKey =
-      GlobalKey<FormState>();
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
-  final TextEditingController _nameController =
-      TextEditingController();
+  final TextEditingController _nameController = TextEditingController();
 
-  final TextEditingController _mobileController =
-      TextEditingController();
+  final TextEditingController _mobileController = TextEditingController();
 
-  final TextEditingController _passwordController =
-      TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
 
   final TextEditingController _confirmPasswordController =
       TextEditingController();
@@ -50,11 +45,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     FocusScope.of(context).unfocus();
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(AppStrings.registerDemo),
-      ),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(AppStrings.registerDemo)));
   }
 
   @override
@@ -66,27 +58,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
         body: SingleChildScrollView(
           child: Column(
             children: [
-              AuthHeader(
-                height: 300,
+              const AuthHeader(
+                height: 230,
+                logoSize: 145,
                 showBackButton: true,
               ),
 
               Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  24, 30, 24, 30,
-                ),
+                padding: const EdgeInsets.fromLTRB(24, 40, 24, 30),
                 child: Form(
                   key: _formKey,
                   child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.stretch,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
                         AppStrings.register,
                         textAlign: TextAlign.center,
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineLarge,
+                        style: Theme.of(context).textTheme.headlineLarge,
                       ),
 
                       const SizedBox(height: 8),
@@ -94,12 +82,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       Text(
                         AppStrings.registerSubtitle,
                         textAlign: TextAlign.center,
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodyMedium
-                            ?.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: AppColors.textSecondary),
                       ),
 
                       const SizedBox(height: 26),
@@ -107,18 +91,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       TextFormField(
                         controller: _nameController,
                         textInputAction: TextInputAction.next,
-                        autofillHints: const [
-                          AutofillHints.name,
-                        ],
+                        autofillHints: const [AutofillHints.name],
                         decoration: InputDecoration(
                           labelText: AppStrings.fullName,
-                          prefixIcon: const Icon(
-                            Icons.person_outline,
-                          ),
+                          prefixIcon: const Icon(Icons.person_outline),
                         ),
                         validator: (value) {
-                          if (value == null ||
-                              value.trim().isEmpty) {
+                          if (value == null || value.trim().isEmpty) {
                             return AppStrings.requiredField;
                           }
 
@@ -133,24 +112,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         keyboardType: TextInputType.phone,
                         textDirection: TextDirection.ltr,
                         textInputAction: TextInputAction.next,
-                        autofillHints: const [
-                          AutofillHints.telephoneNumber,
-                        ],
+                        autofillHints: const [AutofillHints.telephoneNumber],
                         decoration: InputDecoration(
                           labelText: AppStrings.phoneNumber,
-                          prefixIcon: const Icon(
-                            Icons.phone_outlined,
-                          ),
+                          prefixIcon: const Icon(Icons.phone_outlined),
                         ),
                         validator: (value) {
-                          if (value == null ||
-                              value.trim().isEmpty) {
+                          if (value == null || value.trim().isEmpty) {
                             return AppStrings.requiredField;
                           }
 
-                          if (!RegExp(
-                            r'^\+?[0-9]{7,15}$',
-                          ).hasMatch(value.trim())) {
+                          if (!RegExp(r'^\+?[0-9]{7,15}$')
+                              .hasMatch(value.trim())) {
                             return AppStrings.invalidPhoneNumber;
                           }
 
@@ -164,19 +137,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         controller: _passwordController,
                         obscureText: _obscurePassword,
                         textInputAction: TextInputAction.next,
-                        autofillHints: const [
-                          AutofillHints.newPassword,
-                        ],
+                        autofillHints: const [AutofillHints.newPassword],
                         decoration: InputDecoration(
                           labelText: AppStrings.password,
-                          prefixIcon: const Icon(
-                            Icons.lock_outline,
-                          ),
+                          prefixIcon: const Icon(Icons.lock_outline),
                           suffixIcon: IconButton(
                             onPressed: () {
                               setState(() {
-                                _obscurePassword =
-                                    !_obscurePassword;
+                                _obscurePassword = !_obscurePassword;
                               });
                             },
                             icon: Icon(
@@ -207,9 +175,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         textInputAction: TextInputAction.done,
                         decoration: InputDecoration(
                           labelText: AppStrings.confirmPassword,
-                          prefixIcon: const Icon(
-                            Icons.lock_outline,
-                          ),
+                          prefixIcon: const Icon(Icons.lock_outline),
                           suffixIcon: IconButton(
                             onPressed: () {
                               setState(() {
@@ -249,8 +215,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                       Wrap(
                         alignment: WrapAlignment.center,
-                        crossAxisAlignment:
-                            WrapCrossAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(AppStrings.haveAccount),
 
@@ -259,8 +224,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               Navigator.pushReplacement(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (context) =>
-                                      const LoginScreen(),
+                                  builder: (context) => const LoginScreen(),
                                 ),
                               );
                             },
