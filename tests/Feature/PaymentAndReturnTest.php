@@ -1,0 +1,94 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Book;
+use App\Models\BorrowRequest;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class PaymentAndReturnTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function borrow(Book $book, int $quantity): array
+    {
+        return $this->postJson('/api/borrow-requests', [
+            'location' => 'Damascus',
+            'books' => [
+                ['id' => $book->id, 'quantity' => $quantity, 'due_date' => now()->addWeek()->toDateString()],
+            ],
+        ])->assertCreated()->json('data');
+    }
+
+    private function pay(string $url, string $cardNumber, string $expiryDate = '12/30')
+    {
+        $paymentId = $this->postJson("{$url}/payments")->assertCreated()->json('payment.id');
+
+        return $this->postJson("{$url}/payments/{$paymentId}/complete", [
+            'card_holder' => 'Sara Ahmad',
+            'card_number' => $cardNumber,
+            'expiry_date' => $expiryDate,
+            'cvv' => '123',
+        ]);
+    }
+
+    public function test_failed_card_keeps_request_unpaid_until_a_successful_payment(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $id = $this->borrow(Book::factory()->create(), 1)['id'];
+        $url = "/api/borrow-requests/{$id}";
+
+        $this->pay($url, '4000000000000002')->assertOk()->assertJsonPath('result', 'declined');
+        $this->pay($url, '4000000000009995')->assertOk()->assertJsonPath('result', 'insufficient_funds');
+        $this->pay($url, '4242424242424242', '01/20')->assertOk()->assertJsonPath('result', 'expired_card');
+        $this->getJson($url)->assertJsonPath('data.payment_status', 'unpaid');
+
+        $this->pay($url, '4242424242424242')->assertOk()->assertJsonPath('result', 'successful');
+        $this->getJson($url)->assertJsonPath('data.payment_status', 'paid');
+    }
+
+    public function test_user_cannot_complete_a_payment_of_another_user(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $id = $this->borrow(Book::factory()->create(), 1)['id'];
+        $paymentId = $this->postJson("/api/borrow-requests/{$id}/payments")->json('payment.id');
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->postJson("/api/borrow-requests/{$id}/payments/{$paymentId}/complete", [
+            'card_holder' => 'Sara Ahmad',
+            'card_number' => '4242424242424242',
+            'expiry_date' => '12/30',
+            'cvv' => '123',
+        ])->assertForbidden();
+    }
+
+    public function test_owner_can_return_books_in_parts(): void
+    {
+        $borrower = User::factory()->create();
+        $book = Book::factory()->create(['quantity' => 5]);
+
+        Sanctum::actingAs($borrower);
+        $data = $this->borrow($book, 3);
+        $url = "/api/borrow-requests/{$data['id']}/items/{$data['items'][0]['id']}/return";
+
+        BorrowRequest::find($data['id'])->update(['status' => 'received', 'payment_status' => 'paid']);
+        $book->update(['quantity' => 2]);
+
+        $this->patchJson($url, ['quantity' => 1])->assertForbidden();
+
+        Sanctum::actingAs(User::factory()->owner()->create());
+        $this->patchJson($url, ['quantity' => 2])
+            ->assertOk()
+            ->assertJsonPath('data.returned_quantity', 2)
+            ->assertJsonPath('data.remaining_quantity', 1);
+        $this->assertSame(4, $book->fresh()->quantity);
+
+        $this->patchJson($url, ['quantity' => 2])->assertJsonValidationErrors('quantity');
+
+        $this->patchJson($url, ['quantity' => 1])->assertOk();
+        $this->assertSame(5, $book->fresh()->quantity);
+    }
+}

@@ -62,7 +62,7 @@ php artisan serve
 | 422 | بيانات غلط، والتفاصيل جوا `errors` |
 | 429 | محاولات كتير، جرب بعد دقيقة |
 
-## الروابط (23)
+## الروابط (30)
 
 ### للكل
 
@@ -88,18 +88,21 @@ php artisan serve
 | GET | `/me` | |
 | POST | `/logout` | |
 | GET | `/borrow-requests` | المستعير بيشوف طلباته، وصاحب المكتبة بيشوف الكل |
-| POST | `/borrow-requests` | `location`, `payment_method`, `books` |
+| POST | `/borrow-requests` | `location`, `books` |
 | GET | `/borrow-requests/{id}` | |
 | PATCH | `/borrow-requests/{id}/status` | `status`: `sent` (صاحب المكتبة، والطلب مدفوع) أو `cancelled` |
 | PATCH | `/borrow-requests/{id}/receive` | المستعير بيأكد الاستلام |
-| POST | `/borrow-requests/{id}/payments` | بدء الدفع |
+| POST | `/borrow-requests/{id}/payments` | بدء الدفع، وبيرجع `payment.id` |
+| POST | `/borrow-requests/{id}/payments/{paymentId}/complete` | `card_holder`, `card_number`, `expiry_date`, `cvv` |
+| GET | `/favorites` | كتب المفضلة، الأحدث أول |
+| POST | `/favorites/{id}` | إضافة كتاب للمفضلة، و`id` هو رقم الكتاب |
+| DELETE | `/favorites/{id}` | حذف كتاب من المفضلة |
 
 مثال طلب استعارة:
 
 ```json
 {
   "location": "Damascus, Mazzeh",
-  "payment_method": "cash",
   "books": [
     { "id": 1, "quantity": 1, "due_date": "2027-01-20" }
   ]
@@ -107,8 +110,33 @@ php artisan serve
 ```
 
 - `status`: `preparing` أو `sent` أو `received` أو `cancelled`.
-- `payment_status`: `unpaid` أو `paid`.
+- `payment_status`: `unpaid` أو `paid`. الدفع بالبطاقة بس، فما في داعي لإرسال `payment_method`.
 - كمية الكتاب بتنقص لما يصير الطلب `sent`.
+- `/favorites` بيرجع الكتب بنفس شكل `/books`، بس بدون صفحات.
+- إذا الكتاب موجود بالمفضلة وانضاف مرة تانية ما بيتكرر.
+
+### الدفع
+
+الدفع تجريبي، وبيصير بخطوتين: بدء الدفع بيرجع `payment.id`، وبعدها منبعت بيانات البطاقة على رابط `complete`:
+
+```json
+{
+  "card_holder": "Sara Ahmad",
+  "card_number": "4242424242424242",
+  "expiry_date": "12/30",
+  "cvv": "123"
+}
+```
+
+| رقم البطاقة | `result` |
+|---|---|
+| `4242424242424242` | `successful` |
+| `4000000000000002` | `declined` |
+| `4000000000009995` | `insufficient_funds` |
+
+- الرد دايماً 200 إذا البيانات شكلها صحيح، فاعتمدوا على `result` مو على كود الرد. بطاقة منتهية بترجع `expired_card`.
+- أي رقم بطاقة تاني بيرجع 422.
+- إذا فشل الدفع، ابدؤوا دفعة جديدة وجربوا مرة تانية.
 
 ### لصاحب المكتبة بس
 
@@ -121,9 +149,50 @@ php artisan serve
 | PATCH | `/books/{id}` | أي خانة من خانات الكتاب |
 | PATCH | `/books/move` | `books`: قائمة من `id` و`category_id` |
 | DELETE | `/books` | `id` لكتاب واحد، أو `ids` لأكتر من كتاب |
+| PATCH | `/borrow-requests/{id}/items/{itemId}/return` | `quantity`: الكمية المرجّعة |
+| GET | `/reports/borrowed-books` | `from`, `to` |
+| GET | `/reports/borrow-requests` | `from`, `to` |
 
 - إذا في صورة، الطلب بينبعت `multipart/form-data` مو JSON. ولتعديل كتاب مع صورة ابعتوا `POST` على `/books/{id}` ومعه خانة `_method=PATCH`.
 - اسم التصنيف ووصف الكتاب بلغتين. الوصف ممكن يرجع `null` بلغة منهن، فاعرضوا التانية.
+- الإرجاع بيصير بعد ما يصير الطلب `received`، وممكن على دفعات. `itemId` هو رقم العنصر جوا `items` مو رقم الكتاب، ومعه بيرجع `returned_quantity` و`remaining_quantity`. الكمية بترجع للمخزون لحالها.
+
+### التقارير
+
+`from` و`to` إجباريين بشكل `2026-12-01`، والفترة بتشمل اليومين، وبتنحسب حسب تاريخ إنشاء الطلب. مثال: `/reports/borrowed-books?from=2026-12-01&to=2026-12-31`
+
+الكتب المستعارة، الأكتر استعارة أول. بينحسب بس الطلب يلي حالته `sent` أو `received`:
+
+```json
+{
+  "message": "Borrowed books report retrieved successfully.",
+  "data": {
+    "from": "2026-12-01",
+    "to": "2026-12-31",
+    "total_borrowed": 5,
+    "books": [
+      { "id": 1, "name": "Atomic Habits", "author": "James Clear", "borrowed_quantity": 3 },
+      { "id": 4, "name": "Clean Code", "author": "Robert Martin", "borrowed_quantity": 2 }
+    ]
+  }
+}
+```
+
+الطلبات. المبلغ بيحسب الطلبات المدفوعة يلي ما انلغت:
+
+```json
+{
+  "message": "Borrow requests report retrieved successfully.",
+  "data": {
+    "from": "2026-12-01",
+    "to": "2026-12-31",
+    "total_requests": 5,
+    "by_status": { "preparing": 1, "sent": 2, "received": 1, "cancelled": 1 },
+    "paid_requests": 3,
+    "paid_amount": 27.5
+  }
+}
+```
 
 ## التيستات
 

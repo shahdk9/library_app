@@ -17,7 +17,6 @@ class BorrowRequestTest extends TestCase
     {
         return $this->postJson('/api/borrow-requests', [
             'location' => 'Damascus',
-            'payment_method' => 'cash_on_delivery',
             'books' => [
                 ['id' => $book->id, 'quantity' => $quantity, 'due_date' => now()->addWeek()->toDateString()],
             ],

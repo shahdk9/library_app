@@ -4,7 +4,9 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\BorrowRequestController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\PasswordResetController;
+use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('throttle:10,1')->group(function () {
@@ -23,12 +25,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
+    Route::get('/favorites', [FavoriteController::class, 'index']);
+    Route::post('/favorites/{book}', [FavoriteController::class, 'store']);
+    Route::delete('/favorites/{book}', [FavoriteController::class, 'destroy']);
+
     Route::get('/borrow-requests', [BorrowRequestController::class, 'index']);
     Route::post('/borrow-requests', [BorrowRequestController::class, 'store']);
     Route::get('/borrow-requests/{borrowRequest}', [BorrowRequestController::class, 'show']);
     Route::patch('/borrow-requests/{borrowRequest}/status', [BorrowRequestController::class, 'updateStatus']);
     Route::patch('/borrow-requests/{borrowRequest}/receive', [BorrowRequestController::class, 'confirmReceipt']);
     Route::post('/borrow-requests/{borrowRequest}/payments', [BorrowRequestController::class, 'initiatePayment']);
+    Route::post('/borrow-requests/{borrowRequest}/payments/{payment}/complete', [BorrowRequestController::class, 'completePayment']);
 
     Route::middleware('owner')->group(function () {
         Route::post('/categories', [CategoryController::class, 'store']);
@@ -39,5 +46,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('/books/move', [BookController::class, 'moveBooks']);
         Route::patch('/books/{book}', [BookController::class, 'update']);
         Route::delete('/books', [BookController::class, 'destroy']);
+
+        Route::patch('/borrow-requests/{borrowRequest}/items/{item}/return', [BorrowRequestController::class, 'returnBook']);
+
+        Route::get('/reports/borrowed-books', [ReportController::class, 'borrowedBooks']);
+        Route::get('/reports/borrow-requests', [ReportController::class, 'borrowRequests']);
     });
 });
