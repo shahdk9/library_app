@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+
 import 'package:library_app/core/theme/app_theme.dart';
 import 'package:library_app/core/theme/app_strings.dart';
 import 'package:library_app/views/auth/welcome_screen.dart';
@@ -15,17 +16,24 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+
       title: AppStrings.appName,
+
       theme: AppTheme.lightTheme,
 
-      locale: Locale(AppStrings.isArabic ? 'ar' : 'en'),
+      locale: Locale(
+        AppStrings.isArabic ? 'ar' : 'en',
+      ),
 
-      supportedLocales: const [Locale('ar'), Locale('en')],
+      supportedLocales: const [
+        Locale('ar'),
+        Locale('en'),
+      ],
 
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      localizationsDelegates:
+          GlobalMaterialLocalizations.delegates,
 
       home: const WelcomeScreen(),
     );
   }
 }
-

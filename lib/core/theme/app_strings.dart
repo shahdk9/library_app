@@ -43,11 +43,11 @@ class AppStrings {
   // --- واجهة الترحيب ---
 
   static String get welcomeTitle =>
-      isArabic ? 'عالم من الكتب بين يديك' : 'A World of Books in Your Hands';
+      isArabic ? 'عالم من الكتب بين يديك' : 'Endless Stories, One Shelf Away';
 
   static String get welcomeSubtitle => isArabic
       ? 'اكتشف كتبك المفضلة واستعرها بسهولة'
-      : 'Discover and borrow your favorite books';
+      : ' Borrow the extraordinary.';
 
   // --- تسجيل الدخول وإنشاء الحساب ---
 
@@ -431,4 +431,23 @@ class AppStrings {
   static String get receiptSuccess => isArabic
       ? 'تم تأكيد استلام الطلب بنجاح'
       : 'Order receipt confirmed successfully';
+
+      static String get stepInside =>
+    isArabic ? 'تفضّل بالدخول' : 'Step Inside';
+
+static String get skipIntro =>
+    isArabic ? 'تخطّي' : 'Skip';
+
+static String get authChoiceTitle =>
+    isArabic ? 'رفّك بانتظارك' : 'Your shelf awaits.';
+
+static String get authChoiceSubtitle =>
+    isArabic
+        ? 'سجّل دخولك لتكمل حكايتك'
+        : 'Sign in to continue your story.';
+
+static String get browseAsGuest =>
+    isArabic
+        ? 'تصفّح المكتبة كزائر'
+        : 'Browse as a guest';
 }
