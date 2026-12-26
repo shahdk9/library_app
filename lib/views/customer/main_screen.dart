@@ -22,14 +22,10 @@ import 'notifications_screen.dart';
 class MainScreen extends StatefulWidget {
   final UserModel? user;
 
-  const MainScreen({
-    super.key,
-    this.user,
-  });
+  const MainScreen({super.key, this.user});
 
   @override
-  State<MainScreen> createState() =>
-      _MainScreenState();
+  State<MainScreen> createState() => _MainScreenState();
 }
 
 class _MainScreenState extends State<MainScreen> {
@@ -42,61 +38,56 @@ class _MainScreenState extends State<MainScreen> {
   final List<OrderModel> orders = [];
 
   Future<void> openLogin() async {
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) {
-      return Directionality(
-        textDirection: AppStrings.textDirection,
-        child: AlertDialog(
-          backgroundColor: AppColors.background,
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return Directionality(
+          textDirection: AppStrings.textDirection,
+          child: AlertDialog(
+            backgroundColor: AppColors.background,
 
-          icon: const Icon(
-            Icons.lock_outline,
-            color: AppColors.primary,
-            size: 40,
-          ),
-
-          title: Text(
-            AppStrings.loginRequired,
-            textAlign: TextAlign.center,
-          ),
-
-          content: Text(
-            AppStrings.loginRequiredMessage,
-            textAlign: TextAlign.center,
-          ),
-
-          actionsAlignment: MainAxisAlignment.center,
-
-          actions: [
-            OutlinedButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, false);
-              },
-              child: Text(AppStrings.cancel),
+            icon: const Icon(
+              Icons.lock_outline,
+              color: AppColors.primary,
+              size: 40,
             ),
 
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, true);
-              },
-              child: Text(AppStrings.login),
+            title: Text(AppStrings.loginRequired, textAlign: TextAlign.center),
+
+            content: Text(
+              AppStrings.loginRequiredMessage,
+              textAlign: TextAlign.center,
             ),
-          ],
-        ),
-      );
-    },
-  );
 
-  if (!mounted || confirmed != true) return;
+            actionsAlignment: MainAxisAlignment.center,
 
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (context) => const LoginScreen(),
-    ),
-  );
-}
+            actions: [
+              OutlinedButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext, false);
+                },
+                child: Text(AppStrings.cancel),
+              ),
+
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext, true);
+                },
+                child: Text(AppStrings.login),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (!mounted || confirmed != true) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const LoginScreen()),
+    );
+  }
 
   bool requireLogin() {
     if (isGuest) {
@@ -142,17 +133,12 @@ class _MainScreenState extends State<MainScreen> {
         ? cartItems[existingIndex].quantity
         : 0;
 
-    final newQuantity =
-        existingQuantity + selectedQuantity;
+    final newQuantity = existingQuantity + selectedQuantity;
 
     if (newQuantity > book.quantity) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppStrings.insufficientQuantity,
-          ),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(AppStrings.insufficientQuantity)));
 
       return;
     }
@@ -161,12 +147,7 @@ class _MainScreenState extends State<MainScreen> {
       if (existingIndex != -1) {
         cartItems[existingIndex].quantity = newQuantity;
       } else {
-        cartItems.add(
-          CartItemModel(
-            book: book,
-            quantity: selectedQuantity,
-          ),
-        );
+        cartItems.add(CartItemModel(book: book, quantity: selectedQuantity));
       }
     });
   }
@@ -195,11 +176,7 @@ class _MainScreenState extends State<MainScreen> {
 
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => OrdersScreen(
-          orders: orders,
-        ),
-      ),
+      MaterialPageRoute(builder: (context) => OrdersScreen(orders: orders)),
     );
   }
 
@@ -208,10 +185,7 @@ class _MainScreenState extends State<MainScreen> {
 
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) =>
-            const NotificationsScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const NotificationsScreen()),
     );
   }
 
@@ -236,9 +210,7 @@ class _MainScreenState extends State<MainScreen> {
     final order = await Navigator.push<OrderModel>(
       context,
       MaterialPageRoute(
-        builder: (context) => CheckoutScreen(
-          cartItems: cartItems,
-        ),
+        builder: (context) => CheckoutScreen(cartItems: cartItems),
       ),
     );
 
@@ -269,19 +241,14 @@ class _MainScreenState extends State<MainScreen> {
         books[item.bookId] = item.book;
       }
 
-      final bool hasEnoughStock =
-          requestedQuantities.entries.every((entry) {
+      final bool hasEnoughStock = requestedQuantities.entries.every((entry) {
         final book = books[entry.key]!;
         return entry.value <= book.quantity;
       });
 
       if (!hasEnoughStock) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppStrings.insufficientQuantity,
-            ),
-          ),
+          SnackBar(content: Text(AppStrings.insufficientQuantity)),
         );
 
         return;
@@ -294,11 +261,8 @@ class _MainScreenState extends State<MainScreen> {
 
       Navigator.pop(context);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppStrings.orderSuccess),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(AppStrings.orderSuccess)));
     }
   }
 
@@ -333,10 +297,7 @@ class _MainScreenState extends State<MainScreen> {
     return Directionality(
       textDirection: AppStrings.textDirection,
       child: Scaffold(
-        body: IndexedStack(
-          index: selectedIndex,
-          children: pages,
-        ),
+        body: IndexedStack(index: selectedIndex, children: pages),
 
         bottomNavigationBar: NavigationBar(
           selectedIndex: selectedIndex,
@@ -356,26 +317,14 @@ class _MainScreenState extends State<MainScreen> {
 
           destinations: const [
             NavigationDestination(
-              icon: Icon(
-                Icons.home_outlined,
-                color: AppColors.primary,
-              ),
-              selectedIcon: Icon(
-                Icons.home,
-                color: AppColors.textOnDark,
-              ),
+              icon: Icon(Icons.home_outlined, color: AppColors.primary),
+              selectedIcon: Icon(Icons.home, color: AppColors.textOnDark),
               label: '',
             ),
 
             NavigationDestination(
-              icon: Icon(
-                Icons.person_outline,
-                color: AppColors.primary,
-              ),
-              selectedIcon: Icon(
-                Icons.person,
-                color: AppColors.textOnDark,
-              ),
+              icon: Icon(Icons.person_outline, color: AppColors.primary),
+              selectedIcon: Icon(Icons.person, color: AppColors.textOnDark),
               label: '',
             ),
           ],
