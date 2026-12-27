@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../core/network/api_service.dart';
+import '../../models/category_model.dart';
+import '../../services/catalog_service.dart';
+
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_strings.dart';
 import '../../core/theme/kitabi_typography.dart';
@@ -16,6 +20,8 @@ import 'checkout_screen.dart';
 import 'orders_screen.dart';
 import 'profile_screen.dart';
 import 'notifications_screen.dart';
+import 'package:get/get.dart';
+
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -26,6 +32,61 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int selectedIndex = 0;
+  late final CatalogService _catalogService;
+
+List<BookModel> _catalogBooks = [];
+
+List<CategoryModel> _catalogCategories = [];
+
+bool _catalogLoading = true;
+
+bool _catalogFailed = false;
+
+@override
+void initState() {
+  super.initState();
+
+  _catalogService = CatalogService(
+    Get.find<ApiService>(),
+  );
+
+  _loadCatalog();
+}
+
+Future<void> _loadCatalog() async {
+  setState(() {
+    _catalogLoading = true;
+    _catalogFailed = false;
+  });
+
+  try {
+    final categories =
+        await _catalogService.getCategories();
+
+    final books =
+        await _catalogService.getBooks();
+
+    if (!mounted) return;
+
+    setState(() {
+      _catalogCategories = categories;
+      _catalogBooks = books;
+      _catalogLoading = false;
+    });
+
+    debugPrint('Categories: ${categories.length}');
+    debugPrint('Books: ${books.length}');
+  } catch (error) {
+    debugPrint('Catalog load error: $error');
+
+    if (!mounted) return;
+
+    setState(() {
+      _catalogLoading = false;
+      _catalogFailed = true;
+    });
+  }
+}
 
   final Set<int> favoriteBookIds = {};
   final List<CartItemModel> cartItems = [];
@@ -131,6 +192,7 @@ class _MainScreenState extends State<MainScreen> {
       context,
       MaterialPageRoute(
         builder: (context) => FavoritesScreen(
+          catalogBooks: _catalogBooks,
           favoriteBookIds: favoriteBookIds,
           onFavoritePressed: toggleFavorite,
           onBookPressed: openBookDetails,
@@ -218,14 +280,22 @@ class _MainScreenState extends State<MainScreen> {
     );
 
     final pages = [
-      HomeScreen(
-        favoriteBookIds: favoriteBookIds,
-        cartCount: cartCount,
-        onFavoritePressed: toggleFavorite,
-        onBookPressed: openBookDetails,
-        onCartPressed: openCart,
-        onNotificationsPressed: openNotifications,
-      ),
+     HomeScreen(
+  books: _catalogBooks,
+  categories: _catalogCategories,
+
+  catalogLoading: _catalogLoading,
+  catalogFailed: _catalogFailed,
+  onRefreshCatalog: _loadCatalog,
+
+  favoriteBookIds: favoriteBookIds,
+  cartCount: cartCount,
+
+  onFavoritePressed: toggleFavorite,
+  onBookPressed: openBookDetails,
+  onCartPressed: openCart,
+  onNotificationsPressed: openNotifications,
+),
 
       ProfileScreen(
         onOrdersPressed: openOrders,

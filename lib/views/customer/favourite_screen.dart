@@ -5,11 +5,11 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_strings.dart';
 import '../../core/theme/kitabi_typography.dart';
 import '../../models/book_model.dart';
-import '../../data/mock_data.dart';
-
 import '../widgets/book_card.dart';
 
 class FavoritesScreen extends StatelessWidget {
+  final List<BookModel> catalogBooks;
+
   final Set<int> favoriteBookIds;
 
   final ValueChanged<BookModel> onFavoritePressed;
@@ -18,13 +18,14 @@ class FavoritesScreen extends StatelessWidget {
 
   const FavoritesScreen({
     super.key,
+    required this.catalogBooks,
     required this.favoriteBookIds,
     required this.onFavoritePressed,
     required this.onBookPressed,
   });
 
   List<BookModel> get favoriteBooks {
-    return MockData.books.where((book) {
+    return catalogBooks.where((book) {
       return favoriteBookIds.contains(book.id);
     }).toList();
   }
