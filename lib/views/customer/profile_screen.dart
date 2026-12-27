@@ -6,6 +6,8 @@ import '../../core/theme/app_strings.dart';
 import '../../core/theme/kitabi_typography.dart';
 
 import 'package:library_app/views/widgets/logout_dialog.dart';
+import 'package:get/get.dart';
+import 'package:library_app/controllers/auth_controller.dart';
 
 class ProfileScreen extends StatelessWidget {
   final VoidCallback onOrdersPressed;
@@ -27,7 +29,9 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Widget _buildWithKitabiTypography(BuildContext context) {
-    return Scaffold(
+  final authController = Get.find<AuthController>();
+
+  return Scaffold(
       backgroundColor: AppColors.background,
 
       // ================= HEADER =================
@@ -83,27 +87,51 @@ class ProfileScreen extends StatelessWidget {
                 ),
 
                 const SizedBox(height: 14),
+Obx(() {
+  final user = authController.currentUser.value;
 
-                Text(
-                  AppStrings.profile,
-                  style: const TextStyle(
-                    color: AppColors.textOnDark,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+  return Column(
+    children: [
+      Text(
+        user?.fullName ?? AppStrings.profile,
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          color: AppColors.textOnDark,
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
 
-                const SizedBox(height: 6),
+      const SizedBox(height: 6),
 
-                Text(
-                  AppStrings.isArabic
-                      ? 'مرحباً بك في تطبيق كتابي'
-                      : 'Welcome to Kitabi',
-                  style: const TextStyle(
-                    color: AppColors.textOnDark,
-                    fontSize: 14,
-                  ),
-                ),
+      Text(
+        user?.mobile ?? '',
+        textDirection: TextDirection.ltr,
+        style: const TextStyle(
+          color: AppColors.textOnDark,
+          fontSize: 14,
+        ),
+      ),
+
+      const SizedBox(height: 8),
+
+      if (user != null)
+        Text(
+          user.isAdmin
+              ? (AppStrings.isArabic
+                  ? 'مدير المكتبة'
+                  : 'Admin')
+              : (AppStrings.isArabic
+                  ? 'مستعير'
+                  : 'Borrower'),
+          style: const TextStyle(
+            color: AppColors.textOnDark,
+            fontSize: 13,
+          ),
+        ),
+    ],
+  );
+}),
               ],
             ),
           ),
@@ -122,6 +150,30 @@ class ProfileScreen extends StatelessWidget {
           ),
 
           const SizedBox(height: 12),
+          Obx(() {
+  final user = authController.currentUser.value;
+
+  return Column(
+    children: [
+      _buildInfoItem(
+        icon: Icons.person_outline,
+        title: AppStrings.isArabic
+            ? 'الاسم الكامل'
+            : 'Full Name',
+        value: user?.fullName ?? '',
+      ),
+
+      _buildInfoItem(
+        icon: Icons.phone_outlined,
+        title: AppStrings.isArabic
+            ? 'رقم الموبايل'
+            : 'Phone Number',
+        value: user?.mobile ?? '',
+        isPhone: true,
+      ),
+    ],
+  );
+}),
 
           _buildMenuItem(
             icon: Icons.receipt_long_outlined,
@@ -170,7 +222,51 @@ class ProfileScreen extends StatelessWidget {
       ),
     );
   }
+Widget _buildInfoItem({
+  required IconData icon,
+  required String title,
+  required String value,
+  bool isPhone = false,
+}) {
+  return Container(
+    margin: const EdgeInsets.only(bottom: 12),
 
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(
+        color: AppColors.border,
+      ),
+    ),
+
+    child: ListTile(
+      leading: Icon(
+        icon,
+        color: AppColors.primary,
+      ),
+
+      title: Text(
+        title,
+        style: const TextStyle(
+          color: AppColors.textPrimary,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+
+      subtitle: Text(
+        value,
+        textDirection: isPhone
+            ? TextDirection.ltr
+            : null,
+        textAlign: TextAlign.start,
+        style: const TextStyle(
+          color: AppColors.textSecondary,
+          fontSize: 14,
+        ),
+      ),
+    ),
+  );
+}
   // ================= MENU ITEM =================
 
   Widget _buildMenuItem({

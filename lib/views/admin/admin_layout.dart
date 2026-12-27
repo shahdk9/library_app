@@ -104,74 +104,114 @@ class _AdminLayoutState extends State<AdminLayout> {
     ];
 
     final wide = MediaQuery.sizeOf(context).width >= 1000;
+Widget menu(BuildContext c) {
+  return Material(
+    color: AppColors.darkBurgundy,
 
-    Widget menu(BuildContext c) {
-      return Material(
-        color: AppColors.darkBurgundy,
-        child: ListView(
-          padding: const EdgeInsets.all(12),
-          children: [
-            Card(
-              color: AppColors.background,
-              child: Image.asset(
-                'assets/images/logos/logo.png',
+    child: ListView(
+      padding: const EdgeInsets.all(12),
+
+      children: [
+        Card(
+          color: AppColors.background,
+
+          child: Image.asset(
+            'assets/images/logo.png',
+
+            height: 120,
+
+            fit: BoxFit.contain,
+
+            errorBuilder: (_, _, _) {
+              return const SizedBox(
                 height: 120,
-                fit: BoxFit.contain,
-                errorBuilder: (_, _, _) {
-                  return const SizedBox(
-                    height: 120,
-                    child: Icon(
-                      Icons.menu_book,
-                      size: 60,
-                      color: AppColors.primary,
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 24),
-            for (final (i, item) in items.indexed)
-              ListTile(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppSizes.buttonRadius),
-                ),
-                selected: i == index,
-                selectedTileColor: AppColors.primary,
-                leading: Icon(
-                  item.$1,
-                  color: i == index ? AppColors.gold : AppColors.textOnDark,
-                ),
-                title: Text(
-                  item.$2,
-                  style: const TextStyle(color: AppColors.textOnDark),
-                ),
-                onTap: () {
-                  setState(() => index = i);
 
-                  if (!wide) {
-                    Navigator.pop(c);
-                  }
-                },
+                child: Icon(
+                  Icons.menu_book,
+                  size: 60,
+                  color: AppColors.primary,
+                ),
+              );
+            },
+          ),
+        ),
+
+        const SizedBox(height: 24),
+
+        for (final (i, item) in items.indexed)
+          Material(
+            type: MaterialType.transparency,
+
+            child: ListTile(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(
+                  AppSizes.buttonRadius,
+                ),
               ),
 
-            const SizedBox(height: 24),
+              selected: i == index,
 
-            const Divider(color: AppColors.textOnDark, thickness: 0.5),
+              selectedTileColor: AppColors.primary,
 
-            ListTile(
-              leading: const Icon(Icons.logout, color: AppColors.textOnDark),
+              leading: Icon(
+                item.$1,
+
+                color: i == index
+                    ? AppColors.gold
+                    : AppColors.textOnDark,
+              ),
+
               title: Text(
-                AppStrings.logout,
-                style: const TextStyle(color: AppColors.textOnDark),
+                item.$2,
+
+                style: const TextStyle(
+                  color: AppColors.textOnDark,
+                ),
               ),
+
               onTap: () {
-                showLogoutDialog(context);
+                setState(() => index = i);
+
+                if (!wide) {
+                  Navigator.pop(c);
+                }
               },
             ),
-          ],
+          ),
+
+        const SizedBox(height: 24),
+
+        const Divider(
+          color: AppColors.textOnDark,
+          thickness: 0.5,
         ),
-      );
-    }
+
+        Material(
+          type: MaterialType.transparency,
+
+          child: ListTile(
+            leading: const Icon(
+              Icons.logout,
+              color: AppColors.textOnDark,
+            ),
+
+            title: Text(
+              AppStrings.logout,
+
+              style: const TextStyle(
+                color: AppColors.textOnDark,
+              ),
+            ),
+
+            onTap: () {
+              showLogoutDialog(context);
+            },
+          ),
+        ),
+      ],
+    ),
+  );
+}
 
     final body = switch (index) {
       0 => dashboardScreen(),
