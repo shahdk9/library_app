@@ -10,6 +10,8 @@ import 'package:library_app/views/admin/screens/orders.dart';
 import 'package:library_app/views/admin/screens/overview.dart';
 import 'package:library_app/views/admin/screens/reports.dart';
 
+import '../widgets/logout_dialog.dart';
+
 class AdminLayout extends StatefulWidget {
   const AdminLayout({super.key});
 
@@ -30,14 +32,8 @@ class _AdminLayoutState extends State<AdminLayout> {
         AppStrings.language,
         SegmentedButton<bool>(
           segments: const [
-            ButtonSegment(
-              value: true,
-              label: Text('العربية'),
-            ),
-            ButtonSegment(
-              value: false,
-              label: Text('English'),
-            ),
+            ButtonSegment(value: true, label: Text('العربية')),
+            ButtonSegment(value: false, label: Text('English')),
           ],
           selected: {AppStrings.isArabic},
           onSelectionChanged: (s) {
@@ -82,17 +78,13 @@ class _AdminLayoutState extends State<AdminLayout> {
       listenable: store,
       builder: (context, child) {
         return MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            textScaler: TextScaler.linear(textScale),
-          ),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
           child: Directionality(
-            textDirection:
-                (rtl ?? AppStrings.isArabic)
-                    ? TextDirection.rtl
-                    : TextDirection.ltr,
-            child: Builder(
-              builder: shell,
-            ),
+            textDirection: (rtl ?? AppStrings.isArabic)
+                ? TextDirection.rtl
+                : TextDirection.ltr,
+            child: Builder(builder: shell),
           ),
         );
       },
@@ -101,42 +93,17 @@ class _AdminLayoutState extends State<AdminLayout> {
 
   Widget shell(BuildContext context) {
     final items = [
-      (
-        Icons.dashboard,
-        AppStrings.dashboard,
-      ),
-      (
-        Icons.menu_book,
-        AppStrings.manageBooks,
-      ),
-      (
-        Icons.category,
-        AppStrings.categories,
-      ),
-      (
-        Icons.receipt_long,
-        AppStrings.manageOrders,
-      ),
-      (
-        Icons.people,
-        tr('المستخدمون', 'Users'),
-      ),
-      (
-        Icons.inventory_2,
-        tr('المخزون', 'Inventory'),
-      ),
-      (
-        Icons.bar_chart,
-        AppStrings.reports,
-      ),
-      (
-        Icons.settings,
-        AppStrings.settings,
-      ),
+      (Icons.dashboard, AppStrings.dashboard),
+      (Icons.menu_book, AppStrings.manageBooks),
+      (Icons.category, AppStrings.categories),
+      (Icons.receipt_long, AppStrings.manageOrders),
+      (Icons.people, tr('المستخدمون', 'Users')),
+      (Icons.inventory_2, tr('المخزون', 'Inventory')),
+      (Icons.bar_chart, AppStrings.reports),
+      (Icons.settings, AppStrings.settings),
     ];
 
-    final wide =
-        MediaQuery.sizeOf(context).width >= 1000;
+    final wide = MediaQuery.sizeOf(context).width >= 1000;
 
     Widget menu(BuildContext c) {
       return Material(
@@ -162,27 +129,21 @@ class _AdminLayoutState extends State<AdminLayout> {
                 },
               ),
             ),
-            const SizedBox(height: 24,),
+            const SizedBox(height: 24),
             for (final (i, item) in items.indexed)
               ListTile(
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(
-                    AppSizes.buttonRadius,
-                  ),
+                  borderRadius: BorderRadius.circular(AppSizes.buttonRadius),
                 ),
                 selected: i == index,
                 selectedTileColor: AppColors.primary,
                 leading: Icon(
                   item.$1,
-                  color: i == index
-                      ? AppColors.gold
-                      : AppColors.textOnDark,
+                  color: i == index ? AppColors.gold : AppColors.textOnDark,
                 ),
                 title: Text(
                   item.$2,
-                  style: const TextStyle(
-                    color: AppColors.textOnDark,
-                  ),
+                  style: const TextStyle(color: AppColors.textOnDark),
                 ),
                 onTap: () {
                   setState(() => index = i);
@@ -192,6 +153,21 @@ class _AdminLayoutState extends State<AdminLayout> {
                   }
                 },
               ),
+
+            const SizedBox(height: 24),
+
+            const Divider(color: AppColors.textOnDark, thickness: 0.5),
+
+            ListTile(
+              leading: const Icon(Icons.logout, color: AppColors.textOnDark),
+              title: Text(
+                AppStrings.logout,
+                style: const TextStyle(color: AppColors.textOnDark),
+              ),
+              onTap: () {
+                showLogoutDialog(context);
+              },
+            ),
           ],
         ),
       );
@@ -208,25 +184,21 @@ class _AdminLayoutState extends State<AdminLayout> {
       _ => settings(),
     };
 
-   return Scaffold(
-  body: Row(
-    children: [
-      SizedBox(
-        width: 250,
-        child: menu(context),
-      ),
-      Expanded(
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text('${AppStrings.appName} — ${items[index].$2}',
+    return Scaffold(
+      body: Row(
+        children: [
+          SizedBox(width: 250, child: menu(context)),
+          Expanded(
+            child: Scaffold(
+              appBar: AppBar(
+                title: Text('${AppStrings.appName} — ${items[index].$2}'),
+                centerTitle: true,
+              ),
+              body: body,
             ),
-            centerTitle: true,
           ),
-          body: body,
-        ),
+        ],
       ),
-    ],
-  ),
-);
+    );
   }
 }

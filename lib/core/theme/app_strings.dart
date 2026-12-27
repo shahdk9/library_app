@@ -51,7 +51,8 @@ class AppStrings {
 
   // --- تسجيل الدخول وإنشاء الحساب ---
 
-  static String get welcomeBack => isArabic ? 'ركنك الدافئ' : 'Your cozy corner ';
+  static String get welcomeBack =>
+      isArabic ? 'ركنك الدافئ' : 'Your cozy corner ';
 
   static String get loginSubtitle =>
       isArabic ? 'سجّل دخولك لاستعارة الكتب' : 'Sign in to borrow books';
@@ -126,9 +127,9 @@ class AppStrings {
   static String get requiredField =>
       isArabic ? 'هذا الحقل مطلوب' : 'This field is required';
 
- static String get invalidPhoneNumber => isArabic
-    ? 'أدخل رقم موبايل من 10 أرقام يبدأ بـ 09'
-    : 'Enter a 10-digit mobile number starting with 09';
+  static String get invalidPhoneNumber => isArabic
+      ? 'أدخل رقم موبايل من 10 أرقام يبدأ بـ 09'
+      : 'Enter a 10-digit mobile number starting with 09';
 
   static String get passwordsDoNotMatch =>
       isArabic ? 'كلمتا المرور غير متطابقتين' : 'Passwords do not match';
@@ -136,6 +137,43 @@ class AppStrings {
   static String get shortPassword => isArabic
       ? 'كلمة المرور يجب ألا تقل عن 8 أحرف'
       : 'Password must be at least 8 characters';
+
+  // --- رسائل أخطاء الاتصال والمصادقة ---
+
+  static String get invalidCredentials => isArabic
+      ? 'رقم الهاتف أو كلمة المرور غير صحيحة'
+      : 'Incorrect phone number or password';
+
+  static String get invalidInput => isArabic
+      ? 'يرجى التحقق من البيانات المدخلة'
+      : 'Please check the entered information';
+
+  static String get tooManyAttempts => isArabic
+      ? 'محاولات كثيرة، يرجى المحاولة لاحقاً'
+      : 'Too many attempts. Try again later';
+
+  static String get serverError =>
+      isArabic ? 'حدث خطأ في السيرفر' : 'Server error';
+
+  static String get connectionError =>
+      isArabic ? 'تعذر الاتصال بالسيرفر' : 'Unable to connect to the server';
+
+  static String get unexpectedError =>
+      isArabic ? 'حدث خطأ غير متوقع' : 'An unexpected error occurred';
+
+  static String get sessionRestoreError => isArabic
+      ? 'تعذر التحقق من جلسة تسجيل الدخول'
+      : 'Unable to restore session';
+
+  static String get sessionExpired =>
+      isArabic ? 'انتهت جلسة تسجيل الدخول' : 'Your session has expired';
+
+  static String get logoutError =>
+      isArabic ? 'تعذر تسجيل الخروج' : 'Unable to log out';
+
+   static String get confirmLogout => isArabic
+    ? 'هل أنت متأكد أنك تريد تسجيل الخروج؟'
+    : 'Are you sure you want to log out?';   
 
   // --- رسائل مؤقتة قبل الربط مع الباك ---
 
@@ -432,22 +470,16 @@ class AppStrings {
       ? 'تم تأكيد استلام الطلب بنجاح'
       : 'Order receipt confirmed successfully';
 
-      static String get stepInside =>
-    isArabic ? 'تفضّل بالدخول' : 'Step Inside';
+  static String get stepInside => isArabic ? 'تفضّل بالدخول' : 'Step Inside';
 
-static String get skipIntro =>
-    isArabic ? 'تخطّي' : 'Skip';
+  static String get skipIntro => isArabic ? 'تخطّي' : 'Skip';
 
-static String get authChoiceTitle =>
-    isArabic ? 'رفّك بانتظارك' : 'Your shelf awaits.';
+  static String get authChoiceTitle =>
+      isArabic ? 'رفّك بانتظارك' : 'Your shelf awaits.';
 
-static String get authChoiceSubtitle =>
-    isArabic
-        ? 'سجّل دخولك لتكمل حكايتك'
-        : 'Sign in to continue your story.';
+  static String get authChoiceSubtitle =>
+      isArabic ? 'سجّل دخولك لتكمل حكايتك' : 'Sign in to continue your story.';
 
-static String get browseAsGuest =>
-    isArabic
-        ? 'تصفّح المكتبة كزائر'
-        : 'Browse as a guest';
+  static String get browseAsGuest =>
+      isArabic ? 'تصفّح المكتبة كزائر' : 'Browse as a guest';
 }

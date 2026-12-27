@@ -1,8 +1,11 @@
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_strings.dart';
 import '../../core/theme/kitabi_typography.dart';
+
+import 'package:library_app/views/widgets/logout_dialog.dart';
 
 class ProfileScreen extends StatelessWidget {
   final VoidCallback onOrdersPressed;
@@ -32,35 +35,22 @@ class ProfileScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(
           AppStrings.profile,
-
           style: TextStyle(
             color: const Color(0xFFF8EBD9),
-
             fontFamily: KitabiTypography.headingFamily,
-
             fontFamilyFallback:
                 KitabiTypography.headingFallback,
-
             fontSize: 22,
-
             fontWeight: FontWeight.w700,
           ),
         ),
-
         backgroundColor: AppColors.darkBurgundy,
-
         foregroundColor: const Color(0xFFF8EBD9),
-
         surfaceTintColor: Colors.transparent,
-
         elevation: 0,
-
         scrolledUnderElevation: 0,
-
         centerTitle: true,
-
         automaticallyImplyLeading: false,
-
         iconTheme: const IconThemeData(
           color: Color(0xFFF8EBD9),
           size: 24,
@@ -75,26 +65,19 @@ class ProfileScreen extends StatelessWidget {
         children: [
           Container(
             padding: const EdgeInsets.all(24),
-
             decoration: BoxDecoration(
               color: AppColors.primary,
-
-              borderRadius:
-                  BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(20),
             ),
 
             child: Column(
               children: [
                 const CircleAvatar(
                   radius: 42,
-
                   backgroundColor: AppColors.surface,
-
                   child: Icon(
                     Icons.person,
-
                     size: 48,
-
                     color: AppColors.primary,
                   ),
                 ),
@@ -103,12 +86,9 @@ class ProfileScreen extends StatelessWidget {
 
                 Text(
                   AppStrings.profile,
-
                   style: const TextStyle(
                     color: AppColors.textOnDark,
-
                     fontSize: 20,
-
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -119,7 +99,6 @@ class ProfileScreen extends StatelessWidget {
                   AppStrings.isArabic
                       ? 'مرحباً بك في تطبيق كتابي'
                       : 'Welcome to Kitabi',
-
                   style: const TextStyle(
                     color: AppColors.textOnDark,
                     fontSize: 14,
@@ -135,7 +114,6 @@ class ProfileScreen extends StatelessWidget {
 
           Text(
             AppStrings.personalInformation,
-
             style: const TextStyle(
               color: AppColors.textPrimary,
               fontSize: 17,
@@ -163,7 +141,6 @@ class ProfileScreen extends StatelessWidget {
 
           Text(
             AppStrings.settings,
-
             style: const TextStyle(
               color: AppColors.textPrimary,
               fontSize: 17,
@@ -175,11 +152,8 @@ class ProfileScreen extends StatelessWidget {
 
           _buildMenuItem(
             icon: Icons.language,
-
             title: AppStrings.language,
-
             trailing: AppStrings.currentLangLabel,
-
             onTap: onLanguagePressed,
           ),
 
@@ -187,11 +161,9 @@ class ProfileScreen extends StatelessWidget {
 
           _buildMenuItem(
             icon: Icons.logout,
-
             title: AppStrings.logout,
-
             onTap: () {
-              _showLogoutDialog(context);
+              showLogoutDialog(context);
             },
           ),
         ],
@@ -212,9 +184,7 @@ class ProfileScreen extends StatelessWidget {
 
       decoration: BoxDecoration(
         color: AppColors.surface,
-
         borderRadius: BorderRadius.circular(14),
-
         border: Border.all(
           color: AppColors.border,
         ),
@@ -228,7 +198,6 @@ class ProfileScreen extends StatelessWidget {
 
         title: Text(
           title,
-
           style: const TextStyle(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.w600,
@@ -237,12 +206,10 @@ class ProfileScreen extends StatelessWidget {
 
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
-
           children: [
             if (trailing != null)
               Text(
                 trailing,
-
                 style: const TextStyle(
                   color: AppColors.textSecondary,
                 ),
@@ -260,74 +227,6 @@ class ProfileScreen extends StatelessWidget {
 
         onTap: onTap,
       ),
-    );
-  }
-
-  // ================= LOGOUT DIALOG =================
-
-  void _showLogoutDialog(BuildContext context) {
-    showDialog(
-      context: context,
-
-      builder: (context) {
-        return AlertDialog(
-          backgroundColor: AppColors.surface,
-
-          title: Text(
-            AppStrings.isArabic
-                ? 'تسجيل الخروج'
-                : 'Log Out',
-          ),
-
-          content: Text(
-            AppStrings.isArabic
-                ? 'هل أنت متأكد أنك تريد تسجيل الخروج؟'
-                : 'Are you sure you want to log out?',
-          ),
-
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
-
-              child: Text(
-                AppStrings.isArabic
-                    ? 'إلغاء'
-                    : 'Cancel',
-
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ),
-
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      AppStrings.isArabic
-                          ? 'سيتم تفعيل تسجيل الخروج بعد ربط الحسابات'
-                          : 'Logout will be enabled after account integration',
-                    ),
-                  ),
-                );
-              },
-
-              child: Text(
-                AppStrings.logout,
-
-                style: const TextStyle(
-                  color: AppColors.primary,
-                ),
-              ),
-            ),
-          ],
-        );
-      },
     );
   }
 }

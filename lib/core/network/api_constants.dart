@@ -1,0 +1,17 @@
+class ApiConstants {
+  static const String baseUrl = 'http://127.0.0.1:8000/api/';
+
+  static const String login = 'login';
+  static const String register = 'register';
+  static const String logout = 'logout';
+
+  static const String forgotPassword = 'forgot-password';
+  static const String resetPassword = 'reset-password';
+
+  static const String me = 'me';
+
+  static const String books = 'books';
+  static const String categories = 'categories';
+  static const String favorites = 'favorites';
+  static const String borrowRequests = 'borrow-requests';
+}
