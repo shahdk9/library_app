@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -23,27 +22,23 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return KitabiTypography(
-      builder: _buildWithKitabiTypography,
-    );
+    return KitabiTypography(builder: _buildWithKitabiTypography);
   }
 
   Widget _buildWithKitabiTypography(BuildContext context) {
-  final authController = Get.find<AuthController>();
+    final authController = Get.find<AuthController>();
 
-  return Scaffold(
+    return Scaffold(
       backgroundColor: AppColors.background,
 
       // ================= HEADER =================
-
       appBar: AppBar(
         title: Text(
           AppStrings.profile,
           style: TextStyle(
             color: const Color(0xFFF8EBD9),
             fontFamily: KitabiTypography.headingFamily,
-            fontFamilyFallback:
-                KitabiTypography.headingFallback,
+            fontFamilyFallback: KitabiTypography.headingFallback,
             fontSize: 22,
             fontWeight: FontWeight.w700,
           ),
@@ -55,14 +50,10 @@ class ProfileScreen extends StatelessWidget {
         scrolledUnderElevation: 0,
         centerTitle: true,
         automaticallyImplyLeading: false,
-        iconTheme: const IconThemeData(
-          color: Color(0xFFF8EBD9),
-          size: 24,
-        ),
+        iconTheme: const IconThemeData(color: Color(0xFFF8EBD9), size: 24),
       ),
 
       // ================= PROFILE CONTENT =================
-
       body: ListView(
         padding: const EdgeInsets.all(20),
 
@@ -79,59 +70,51 @@ class ProfileScreen extends StatelessWidget {
                 const CircleAvatar(
                   radius: 42,
                   backgroundColor: AppColors.surface,
-                  child: Icon(
-                    Icons.person,
-                    size: 48,
-                    color: AppColors.primary,
-                  ),
+                  child: Icon(Icons.person, size: 48, color: AppColors.primary),
                 ),
 
                 const SizedBox(height: 14),
-Obx(() {
-  final user = authController.currentUser.value;
+                Obx(() {
+                  final user = authController.currentUser.value;
 
-  return Column(
-    children: [
-      Text(
-        user?.fullName ?? AppStrings.profile,
-        textAlign: TextAlign.center,
-        style: const TextStyle(
-          color: AppColors.textOnDark,
-          fontSize: 20,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
+                  return Column(
+                    children: [
+                      Text(
+                        user?.fullName ?? AppStrings.profile,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: AppColors.textOnDark,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
 
-      const SizedBox(height: 6),
+                      const SizedBox(height: 6),
 
-      Text(
-        user?.mobile ?? '',
-        textDirection: TextDirection.ltr,
-        style: const TextStyle(
-          color: AppColors.textOnDark,
-          fontSize: 14,
-        ),
-      ),
+                      Text(
+                        user?.mobile ?? '',
+                        textDirection: TextDirection.ltr,
+                        style: const TextStyle(
+                          color: AppColors.textOnDark,
+                          fontSize: 14,
+                        ),
+                      ),
 
-      const SizedBox(height: 8),
+                      const SizedBox(height: 8),
 
-      if (user != null)
-        Text(
-          user.isAdmin
-              ? (AppStrings.isArabic
-                  ? 'مدير المكتبة'
-                  : 'Admin')
-              : (AppStrings.isArabic
-                  ? 'مستعير'
-                  : 'Borrower'),
-          style: const TextStyle(
-            color: AppColors.textOnDark,
-            fontSize: 13,
-          ),
-        ),
-    ],
-  );
-}),
+                      if (user != null)
+                        Text(
+                          user.isAdmin
+                              ? (AppStrings.isArabic ? 'مدير المكتبة' : 'Admin')
+                              : (AppStrings.isArabic ? 'مستعير' : 'Borrower'),
+                          style: const TextStyle(
+                            color: AppColors.textOnDark,
+                            fontSize: 13,
+                          ),
+                        ),
+                    ],
+                  );
+                }),
               ],
             ),
           ),
@@ -139,7 +122,6 @@ Obx(() {
           const SizedBox(height: 28),
 
           // ================= PERSONAL INFORMATION =================
-
           Text(
             AppStrings.personalInformation,
             style: const TextStyle(
@@ -151,29 +133,25 @@ Obx(() {
 
           const SizedBox(height: 12),
           Obx(() {
-  final user = authController.currentUser.value;
+            final user = authController.currentUser.value;
 
-  return Column(
-    children: [
-      _buildInfoItem(
-        icon: Icons.person_outline,
-        title: AppStrings.isArabic
-            ? 'الاسم الكامل'
-            : 'Full Name',
-        value: user?.fullName ?? '',
-      ),
+            return Column(
+              children: [
+                _buildInfoItem(
+                  icon: Icons.person_outline,
+                  title: AppStrings.isArabic ? 'الاسم الكامل' : 'Full Name',
+                  value: user?.fullName ?? '',
+                ),
 
-      _buildInfoItem(
-        icon: Icons.phone_outlined,
-        title: AppStrings.isArabic
-            ? 'رقم الموبايل'
-            : 'Phone Number',
-        value: user?.mobile ?? '',
-        isPhone: true,
-      ),
-    ],
-  );
-}),
+                _buildInfoItem(
+                  icon: Icons.phone_outlined,
+                  title: AppStrings.isArabic ? 'رقم الموبايل' : 'Phone Number',
+                  value: user?.mobile ?? '',
+                  isPhone: true,
+                ),
+              ],
+            );
+          }),
 
           _buildMenuItem(
             icon: Icons.receipt_long_outlined,
@@ -190,7 +168,6 @@ Obx(() {
           const SizedBox(height: 24),
 
           // ================= SETTINGS =================
-
           Text(
             AppStrings.settings,
             style: const TextStyle(
@@ -222,51 +199,48 @@ Obx(() {
       ),
     );
   }
-Widget _buildInfoItem({
-  required IconData icon,
-  required String title,
-  required String value,
-  bool isPhone = false,
-}) {
-  return Container(
-    margin: const EdgeInsets.only(bottom: 12),
 
-    decoration: BoxDecoration(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(
-        color: AppColors.border,
-      ),
-    ),
+  Widget _buildInfoItem({
+    required IconData icon,
+    required String title,
+    required String value,
+    bool isPhone = false,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
 
-    child: ListTile(
-      leading: Icon(
-        icon,
-        color: AppColors.primary,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
       ),
 
-      title: Text(
-        title,
-        style: const TextStyle(
-          color: AppColors.textPrimary,
-          fontWeight: FontWeight.w600,
+      child: Material(
+        color: Colors.transparent,
+        child: ListTile(
+          leading: Icon(icon, color: AppColors.primary),
+
+          title: Text(
+            title,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+
+          subtitle: Text(
+            value,
+            textDirection: isPhone ? TextDirection.ltr : null,
+            textAlign: TextAlign.start,
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 14,
+            ),
+          ),
         ),
       ),
-
-      subtitle: Text(
-        value,
-        textDirection: isPhone
-            ? TextDirection.ltr
-            : null,
-        textAlign: TextAlign.start,
-        style: const TextStyle(
-          color: AppColors.textSecondary,
-          fontSize: 14,
-        ),
-      ),
-    ),
-  );
-}
+    );
+  }
   // ================= MENU ITEM =================
 
   Widget _buildMenuItem({
@@ -281,47 +255,43 @@ Widget _buildInfoItem({
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: AppColors.border,
-        ),
+        border: Border.all(color: AppColors.border),
       ),
 
-      child: ListTile(
-        leading: Icon(
-          icon,
-          color: AppColors.primary,
-        ),
+      child: Material(
+        color: Colors.transparent,
+        child: ListTile(
+          leading: Icon(icon, color: AppColors.primary),
 
-        title: Text(
-          title,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (trailing != null)
-              Text(
-                trailing,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                ),
-              ),
-
-            const SizedBox(width: 8),
-
-            const Icon(
-              Icons.arrow_forward_ios,
-              size: 16,
-              color: AppColors.textSecondary,
+          title: Text(
+            title,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w600,
             ),
-          ],
-        ),
+          ),
 
-        onTap: onTap,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (trailing != null)
+                Text(
+                  trailing,
+                  style: const TextStyle(color: AppColors.textSecondary),
+                ),
+
+              const SizedBox(width: 8),
+
+              const Icon(
+                Icons.arrow_forward_ios,
+                size: 16,
+                color: AppColors.textSecondary,
+              ),
+            ],
+          ),
+
+          onTap: onTap,
+        ),
       ),
     );
   }

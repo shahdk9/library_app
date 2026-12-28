@@ -121,6 +121,21 @@ class AppStrings {
   static String get resetPasswordSubtitle => isArabic
       ? 'أدخل رمز التحقق المرسل إلى رقمك وكلمة المرور الجديدة'
       : 'Enter the verification code and your new password';
+  static String get invalidOrExpiredCode => isArabic
+      ? 'رمز التحقق غير صحيح أو منتهي الصلاحية'
+      : 'The verification code is invalid or has expired';
+
+  static String get codeSendSuccess => isArabic
+      ? 'إذا كان الرقم مسجلاً، سيتم إرسال رمز التحقق إليه'
+      : 'If the number is registered, a verification code will be sent';
+
+  static String get resendCodeWait => isArabic
+      ? 'يرجى الانتظار دقيقة قبل إعادة إرسال الرمز'
+      : 'Please wait one minute before requesting another code';
+
+  static String get codeSendError => isArabic
+      ? 'تعذر إرسال رمز التحقق، يرجى المحاولة لاحقاً'
+      : 'Unable to send the verification code. Try again later';
 
   // --- التحقق من حقول الإدخال ---
 
@@ -137,6 +152,10 @@ class AppStrings {
   static String get shortPassword => isArabic
       ? 'كلمة المرور يجب ألا تقل عن 8 أحرف'
       : 'Password must be at least 8 characters';
+
+  static String get mobileAlreadyExists => isArabic
+      ? 'رقم الهاتف مسجل مسبقاً'
+      : 'This phone number is already registered';
 
   // --- رسائل أخطاء الاتصال والمصادقة ---
 
@@ -171,9 +190,9 @@ class AppStrings {
   static String get logoutError =>
       isArabic ? 'تعذر تسجيل الخروج' : 'Unable to log out';
 
-   static String get confirmLogout => isArabic
-    ? 'هل أنت متأكد أنك تريد تسجيل الخروج؟'
-    : 'Are you sure you want to log out?';   
+  static String get confirmLogout => isArabic
+      ? 'هل أنت متأكد أنك تريد تسجيل الخروج؟'
+      : 'Are you sure you want to log out?';
 
   // --- رسائل مؤقتة قبل الربط مع الباك ---
 

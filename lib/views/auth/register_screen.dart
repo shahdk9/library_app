@@ -7,32 +7,40 @@ import '../../core/theme/kitabi_typography.dart';
 
 import 'login_screen.dart';
 
+import 'package:get/get.dart';
+
+import '../../controllers/auth_controller.dart';
+import '../customer/main_screen.dart';
+
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
   @override
-  State<RegisterScreen> createState() =>
-      _RegisterScreenState();
+  State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
-  final GlobalKey<FormState> _formKey =
-      GlobalKey<FormState>();
+  final AuthController _authController = Get.find<AuthController>();
 
-  final TextEditingController _nameController =
-      TextEditingController();
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
-  final TextEditingController _mobileController =
-      TextEditingController();
+  final TextEditingController _nameController = TextEditingController();
 
-  final TextEditingController _passwordController =
-      TextEditingController();
+  final TextEditingController _mobileController = TextEditingController();
+
+  final TextEditingController _passwordController = TextEditingController();
 
   final TextEditingController _confirmPasswordController =
       TextEditingController();
 
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _authController.errorMessage.value = '';
+  }
 
   @override
   void dispose() {
@@ -44,18 +52,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  void _register() {
+  Future<void> _register() async {
+    if (_authController.isLoading.value) return;
+
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
     FocusScope.of(context).unfocus();
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(AppStrings.registerDemo),
-      ),
+    final success = await _authController.register(
+      name: _nameController.text.trim(),
+      mobile: _mobileController.text.trim(),
+      password: _passwordController.text,
+      passwordConfirmation: _confirmPasswordController.text,
     );
+
+    if (!mounted) return;
+
+    if (success) {
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (context) => const MainScreen()),
+        (route) => false,
+      );
+    }
   }
 
   @override
@@ -68,201 +89,203 @@ class _RegisterScreenState extends State<RegisterScreen> {
       child: KitabiAuthPage(
         showBackButton: true,
         content: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        AppStrings.register,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineLarge,
-                      ),
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                AppStrings.register,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineLarge,
+              ),
 
-                      const SizedBox(height: 6),
+              const SizedBox(height: 6),
 
-                      Text(
-                        AppStrings.registerSubtitle,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodyMedium
-                            ?.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
-                      ),
+              Text(
+                AppStrings.registerSubtitle,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: AppColors.textSecondary),
+              ),
 
-                      const SizedBox(height: 20),
+              const SizedBox(height: 20),
 
-                      TextFormField(
-                        controller: _nameController,
-                        textInputAction: TextInputAction.next,
-                        autofillHints: const [
-                          AutofillHints.name,
-                        ],
-                        decoration: InputDecoration(
-                          labelText: AppStrings.fullName,
-                          prefixIcon: const Icon(
-                            Icons.person_outline,
-                          ),
-                        ),
-                        validator: (value) {
-                          if (value == null ||
-                              value.trim().isEmpty) {
-                            return AppStrings.requiredField;
-                          }
+              TextFormField(
+                controller: _nameController,
+                maxLength: 255,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.name],
+                decoration: InputDecoration(
+                  counterText: '',
+                  labelText: AppStrings.fullName,
+                  prefixIcon: const Icon(Icons.person_outline),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return AppStrings.requiredField;
+                  }
 
-                          return null;
-                        },
-                      ),
+                  return null;
+                },
+              ),
 
-                      const SizedBox(height: 10),
+              const SizedBox(height: 10),
 
-                      TextFormField(
-                        controller: _mobileController,
-                        keyboardType: TextInputType.phone,
-                        textDirection: TextDirection.ltr,
-                        textInputAction: TextInputAction.next,
-                        autofillHints: const [
-                          AutofillHints.telephoneNumber,
-                        ],
-                        decoration: InputDecoration(
-                          labelText: AppStrings.phoneNumber,
-                          prefixIcon: const Icon(
-                            Icons.phone_outlined,
-                          ),
-                        ),
-                        validator: (value) {
-                          if (value == null ||
-                              value.trim().isEmpty) {
-                            return AppStrings.requiredField;
-                          }
+              TextFormField(
+                controller: _mobileController,
+                keyboardType: TextInputType.phone,
+                textDirection: TextDirection.ltr,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.telephoneNumber],
+                decoration: InputDecoration(
+                  labelText: AppStrings.phoneNumber,
+                  prefixIcon: const Icon(Icons.phone_outlined),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return AppStrings.requiredField;
+                  }
 
-                          if (!RegExp(
-                            r'^\+?[0-9]{7,15}$',
-                          ).hasMatch(value.trim())) {
-                            return AppStrings.invalidPhoneNumber;
-                          }
+                  if (!RegExp(r'^09[0-9]{8}$').hasMatch(value.trim())) {
+                    return AppStrings.invalidPhoneNumber;
+                  }
 
-                          return null;
-                        },
-                      ),
+                  return null;
+                },
+              ),
 
-                      const SizedBox(height: 10),
+              const SizedBox(height: 10),
 
-                      TextFormField(
-                        controller: _passwordController,
-                        obscureText: _obscurePassword,
-                        textInputAction: TextInputAction.next,
-                        autofillHints: const [
-                          AutofillHints.newPassword,
-                        ],
-                        decoration: InputDecoration(
-                          labelText: AppStrings.password,
-                          prefixIcon: const Icon(
-                            Icons.lock_outline,
-                          ),
-                          suffixIcon: IconButton(
-                            onPressed: () {
-                              setState(() {
-                                _obscurePassword =
-                                    !_obscurePassword;
-                              });
-                            },
-                            icon: Icon(
-                              _obscurePassword
-                                  ? Icons.visibility_off_outlined
-                                  : Icons.visibility_outlined,
-                            ),
-                          ),
-                        ),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return AppStrings.requiredField;
-                          }
-
-                          if (value.length < 8) {
-                            return AppStrings.shortPassword;
-                          }
-
-                          return null;
-                        },
-                      ),
-
-                      const SizedBox(height: 10),
-
-                      TextFormField(
-                        controller: _confirmPasswordController,
-                        obscureText: _obscureConfirmPassword,
-                        textInputAction: TextInputAction.done,
-                        decoration: InputDecoration(
-                          labelText: AppStrings.confirmPassword,
-                          prefixIcon: const Icon(
-                            Icons.lock_outline,
-                          ),
-                          suffixIcon: IconButton(
-                            onPressed: () {
-                              setState(() {
-                                _obscureConfirmPassword =
-                                    !_obscureConfirmPassword;
-                              });
-                            },
-                            icon: Icon(
-                              _obscureConfirmPassword
-                                  ? Icons.visibility_off_outlined
-                                  : Icons.visibility_outlined,
-                            ),
-                          ),
-                        ),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return AppStrings.requiredField;
-                          }
-
-                          if (value != _passwordController.text) {
-                            return AppStrings.passwordsDoNotMatch;
-                          }
-
-                          return null;
-                        },
-                        onFieldSubmitted: (_) => _register(),
-                      ),
-
-                      const SizedBox(height: 20),
-
-                      ElevatedButton(
-                        onPressed: _register,
-                        child: Text(AppStrings.register),
-                      ),
-
-                      const SizedBox(height: 10),
-
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        crossAxisAlignment:
-                            WrapCrossAlignment.center,
-                        children: [
-                          Text(AppStrings.haveAccount),
-
-                          TextButton(
-                            onPressed: () {
-                              Navigator.pushReplacement(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      const LoginScreen(),
-                                ),
-                              );
-                            },
-                            child: Text(AppStrings.login),
-                          ),
-                        ],
-                      ),
-                    ],
+              TextFormField(
+                controller: _passwordController,
+                obscureText: _obscurePassword,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.newPassword],
+                decoration: InputDecoration(
+                  labelText: AppStrings.password,
+                  prefixIcon: const Icon(Icons.lock_outline),
+                  suffixIcon: IconButton(
+                    onPressed: () {
+                      setState(() {
+                        _obscurePassword = !_obscurePassword;
+                      });
+                    },
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                    ),
                   ),
                 ),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return AppStrings.requiredField;
+                  }
+
+                  if (value.length < 8) {
+                    return AppStrings.shortPassword;
+                  }
+
+                  return null;
+                },
+              ),
+
+              const SizedBox(height: 10),
+
+              TextFormField(
+                controller: _confirmPasswordController,
+                obscureText: _obscureConfirmPassword,
+                textInputAction: TextInputAction.done,
+                decoration: InputDecoration(
+                  labelText: AppStrings.confirmPassword,
+                  prefixIcon: const Icon(Icons.lock_outline),
+                  suffixIcon: IconButton(
+                    onPressed: () {
+                      setState(() {
+                        _obscureConfirmPassword = !_obscureConfirmPassword;
+                      });
+                    },
+                    icon: Icon(
+                      _obscureConfirmPassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                    ),
+                  ),
+                ),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return AppStrings.requiredField;
+                  }
+
+                  if (value != _passwordController.text) {
+                    return AppStrings.passwordsDoNotMatch;
+                  }
+
+                  return null;
+                },
+                onFieldSubmitted: (_) => _register(),
+              ),
+
+              const SizedBox(height: 20),
+
+              Obx(() {
+                final error = _authController.errorMessage.value;
+
+                if (error.isEmpty) {
+                  return const SizedBox.shrink();
+                }
+
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    error,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.red, fontSize: 13),
+                  ),
+                );
+              }),
+
+              Obx(() {
+                return ElevatedButton(
+                  onPressed: _authController.isLoading.value ? null : _register,
+
+                  child: _authController.isLoading.value
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(AppStrings.register),
+                );
+              }),
+
+              const SizedBox(height: 10),
+
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(AppStrings.haveAccount),
+
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const LoginScreen(),
+                        ),
+                      );
+                    },
+                    child: Text(AppStrings.login),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:library_app/views/widgets/kitabi_auth_page.dart';
 
+import '../../controllers/auth_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_strings.dart';
 import '../../core/theme/kitabi_typography.dart';
 
-import 'verification_code_screen.dart';
+import 'reset_password_screen.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   final String initialMobile;
@@ -23,6 +25,8 @@ class ForgotPasswordScreen extends StatefulWidget {
 class _ForgotPasswordScreenState
     extends State<ForgotPasswordScreen> {
 
+  final _authController = Get.find<AuthController>();
+
   final GlobalKey<FormState> _formKey =
       GlobalKey<FormState>();
 
@@ -31,6 +35,8 @@ class _ForgotPasswordScreenState
   @override
   void initState() {
     super.initState();
+
+    _authController.errorMessage.value = '';
 
     _mobileController = TextEditingController(
       text: widget.initialMobile,
@@ -44,6 +50,8 @@ class _ForgotPasswordScreenState
   }
 
   Future<void> _sendCode() async {
+    if (_authController.isLoading.value) return;
+
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -53,16 +61,32 @@ class _ForgotPasswordScreenState
     final String mobile =
         _mobileController.text.trim();
 
+    final success = await _authController.forgotPassword(
+      mobile: mobile,
+    );
+
+    if (!mounted) return;
+
+    if (!success) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppStrings.codeSendSuccess),
+      ),
+    );
+
     final bool? completed = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (context) => VerificationCodeScreen(
+        builder: (context) => ResetPasswordScreen(
           mobile: mobile,
         ),
       ),
     );
 
     if (!mounted) return;
+
+    _authController.errorMessage.value = '';
 
     if (completed == true) {
       Navigator.pop(context, mobile);
@@ -71,82 +95,137 @@ class _ForgotPasswordScreenState
 
   @override
   Widget build(BuildContext context) =>
-      KitabiTypography(builder: _buildWithKitabiTypography);
+      KitabiTypography(
+        builder: _buildWithKitabiTypography,
+      );
 
-  Widget _buildWithKitabiTypography(BuildContext context) {
+  Widget _buildWithKitabiTypography(
+    BuildContext context,
+  ) {
     return Directionality(
       textDirection: AppStrings.textDirection,
+
       child: KitabiAuthPage(
         showBackButton: true,
+
         content: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        AppStrings.forgotPassword,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineLarge,
-                      ),
+          key: _formKey,
 
-                      const SizedBox(height: 8),
+          child: Column(
+            crossAxisAlignment:
+                CrossAxisAlignment.stretch,
 
-                      Text(
-                        AppStrings.forgotPasswordSubtitle,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodyMedium
-                            ?.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
-                      ),
+            children: [
+              Text(
+                AppStrings.forgotPassword,
+                textAlign: TextAlign.center,
 
-                      const SizedBox(height: 24),
+                style: Theme.of(context)
+                    .textTheme
+                    .headlineLarge,
+              ),
 
-                      TextFormField(
-                        controller: _mobileController,
-                        keyboardType: TextInputType.phone,
-                        textDirection: TextDirection.ltr,
-                        textInputAction: TextInputAction.done,
-                        autofillHints: const [
-                          AutofillHints.telephoneNumber,
-                        ],
-                        decoration: InputDecoration(
-                          labelText: AppStrings.phoneNumber,
-                          prefixIcon: const Icon(
-                            Icons.phone_outlined,
-                          ),
-                        ),
-                        validator: (value) {
-                          if (value == null ||
-                              value.trim().isEmpty) {
-                            return AppStrings.requiredField;
-                          }
+              const SizedBox(height: 8),
 
-                          if (!RegExp(
-                            r'^\+?[0-9]{7,15}$',
-                          ).hasMatch(value.trim())) {
-                            return AppStrings.invalidPhoneNumber;
-                          }
+              Text(
+                AppStrings.forgotPasswordSubtitle,
+                textAlign: TextAlign.center,
 
-                          return null;
-                        },
-                        onFieldSubmitted: (_) => _sendCode(),
-                      ),
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium
+                    ?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+              ),
 
-                      const SizedBox(height: 20),
+              const SizedBox(height: 24),
 
-                      ElevatedButton(
-                        onPressed: _sendCode,
-                        child: Text(AppStrings.sendCode),
-                      ),
-                    ],
+              TextFormField(
+                controller: _mobileController,
+                keyboardType: TextInputType.phone,
+                textDirection: TextDirection.ltr,
+                textInputAction: TextInputAction.done,
+
+                autofillHints: const [
+                  AutofillHints.telephoneNumber,
+                ],
+
+                decoration: InputDecoration(
+                  labelText: AppStrings.phoneNumber,
+
+                  prefixIcon: const Icon(
+                    Icons.phone_outlined,
                   ),
                 ),
+
+                validator: (value) {
+                  if (value == null ||
+                      value.trim().isEmpty) {
+                    return AppStrings.requiredField;
+                  }
+
+                  if (!RegExp(r'^09[0-9]{8}$')
+                      .hasMatch(value.trim())) {
+                    return AppStrings.invalidPhoneNumber;
+                  }
+
+                  return null;
+                },
+
+                onFieldSubmitted: (_) => _sendCode(),
+              ),
+
+              const SizedBox(height: 16),
+
+              Obx(() {
+                final error =
+                    _authController.errorMessage.value;
+
+                if (error.isEmpty) {
+                  return const SizedBox.shrink();
+                }
+
+                return Padding(
+                  padding: const EdgeInsets.only(
+                    bottom: 12,
+                  ),
+
+                  child: Text(
+                    error,
+                    textAlign: TextAlign.center,
+
+                    style: TextStyle(
+                      color: Theme.of(context)
+                          .colorScheme
+                          .error,
+                    ),
+                  ),
+                );
+              }),
+
+              Obx(
+                () => ElevatedButton(
+                  onPressed:
+                      _authController.isLoading.value
+                          ? null
+                          : _sendCode,
+
+                  child: _authController.isLoading.value
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : Text(AppStrings.sendCode),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

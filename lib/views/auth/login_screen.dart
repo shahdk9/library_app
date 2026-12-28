@@ -71,7 +71,11 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _forgotPassword() async {
+    if (_authController.isLoading.value) return;
+
     FocusScope.of(context).unfocus();
+
+    _authController.errorMessage.value = '';
 
     final String? mobile = await Navigator.push<String>(
       context,
@@ -83,12 +87,15 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (!mounted) return;
 
+    _authController.errorMessage.value = '';
+
     if (mobile != null) {
       _mobileController.text = mobile;
       _passwordController.clear();
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(AppStrings.passwordResetDemo)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(AppStrings.passwordResetSuccess)));
     }
   }
 
@@ -139,7 +146,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     return AppStrings.requiredField;
                   }
 
-                  if (!RegExp(r'^\+?[0-9]{7,15}$').hasMatch(value.trim())) {
+                  if (!RegExp(r'^09[0-9]{8}$').hasMatch(value.trim())) {
                     return AppStrings.invalidPhoneNumber;
                   }
 
