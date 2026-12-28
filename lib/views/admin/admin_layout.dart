@@ -25,6 +25,14 @@ class _AdminLayoutState extends State<AdminLayout> {
   bool? rtl;
 
   double textScale = 1;
+    late Future<void> _catalogFuture;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _catalogFuture = store.loadCatalog();
+  }
 
   Widget settings() {
     return page([
@@ -103,7 +111,7 @@ class _AdminLayoutState extends State<AdminLayout> {
       (Icons.settings, AppStrings.settings),
     ];
 
-    final wide = MediaQuery.sizeOf(context).width >= 1000;
+  
 Widget menu(BuildContext c) {
   return Material(
     color: AppColors.darkBurgundy,
@@ -170,12 +178,8 @@ Widget menu(BuildContext c) {
               ),
 
               onTap: () {
-                setState(() => index = i);
-
-                if (!wide) {
-                  Navigator.pop(c);
-                }
-              },
+  setState(() => index = i);
+},
             ),
           ),
 
@@ -212,8 +216,47 @@ Widget menu(BuildContext c) {
     ),
   );
 }
+final body = FutureBuilder<void>(
+  future: _catalogFuture,
+  builder: (context, snapshot) {
+    if (snapshot.connectionState ==
+        ConnectionState.waiting) {
+      return const Center(
+        child: CircularProgressIndicator(),
+      );
+    }
 
-    final body = switch (index) {
+    if (snapshot.hasError) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              tr(
+                'تعذر تحميل بيانات المكتبة',
+                'Failed to load library data',
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            ElevatedButton(
+              onPressed: () {
+                setState(() {
+                  _catalogFuture =
+                      store.loadCatalog();
+                });
+              },
+              child: Text(
+                tr('إعادة المحاولة', 'Retry'),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return switch (index) {
       0 => dashboardScreen(),
       1 => const BooksScreen(),
       2 => const CategoriesScreen(),
@@ -223,6 +266,8 @@ Widget menu(BuildContext c) {
       6 => const ReportsScreen(),
       _ => settings(),
     };
+  },
+);
 
     return Scaffold(
       body: Row(

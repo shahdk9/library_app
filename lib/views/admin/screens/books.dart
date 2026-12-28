@@ -255,7 +255,7 @@ class _BooksState extends State<BooksScreen> {
           [
             for (final b in shown)
               [
-                cover(b.image),
+                cover(b),
 
                 Text(b.name),
 

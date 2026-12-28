@@ -5,6 +5,7 @@ import 'package:library_app/core/theme/app_strings.dart';
 import 'package:library_app/models/book_model.dart';
 import 'package:library_app/models/order_model.dart';
 import 'package:library_app/state/admin_store.dart';
+import 'package:library_app/views/widgets/book_cover.dart';
 
 String tr(String ar, String en) {
   return AppStrings.isArabic ? ar : en;
@@ -239,40 +240,19 @@ Widget stockTag(BookModel b) {
     AppColors.statusReceived,
   );
 }
-
-Widget cover(String? path, [double width = 40]) {
-  Widget fallback(
-    BuildContext context,
-    Object error,
-    StackTrace? stackTrace,
-  ) {
-    return Icon(Icons.menu_book, size: width);
-  }
-
-  if (path == null || path.isEmpty) {
-    return Icon(Icons.menu_book, size: width);
-  }
-
-  return ClipRRect(
-    borderRadius: BorderRadius.circular(6),
-    child: path.startsWith('http')
-        ? Image.network(
-            path,
-            width: width,
-            height: width * 1.4,
-            fit: BoxFit.cover,
-            errorBuilder: fallback,
-          )
-        : Image.asset(
-            path,
-            width: width,
-            height: width * 1.4,
-            fit: BoxFit.cover,
-            errorBuilder: fallback,
-          ),
+Widget cover(BookModel book, [double width = 40]) {
+  return SizedBox(
+    width: width,
+    height: width * 1.4,
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: BookCover(
+        book: book,
+        fit: BoxFit.contain,
+      ),
+    ),
   );
 }
-
 class Field {
   Field(
     this.label,
