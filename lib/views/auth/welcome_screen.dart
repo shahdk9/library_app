@@ -66,15 +66,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (AppStrings.isArabic) {
-      return KitabiTypography(
-        builder: _buildWelcome,
-      );
-    }
-
-    return _buildWelcome(context);
-  }
+Widget build(BuildContext context) {
+  return KitabiTypography(
+    builder: _buildWelcome,
+  );
+}
 
   Widget _buildWelcome(BuildContext context) {
     final arabic = AppStrings.isArabic;
@@ -164,6 +160,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
                               style: theme.textTheme.titleLarge
                                   ?.copyWith(
+                                    fontSize: 34,
                                 color: AppColors.textOnDark,
 
                                 fontWeight: FontWeight.w700,
@@ -220,51 +217,29 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                                 );
                               },
 
-                              child: const Text(
-                                "Come in,\nit's warm here.",
+                             child: Text(
+                                       arabic
+                                    ? 'تفضّل، هنا دفء الحكايات.'
+                                 : "Come in,\nit's warm here.",
 
-                                textDirection:
-                                    TextDirection.ltr,
+                               textDirection: AppStrings.textDirection,
+                            textAlign: TextAlign.center,
 
-                                textAlign: TextAlign.center,
-
-                                style: TextStyle(
-                                  fontFamily: 'serif',
-
-                                  fontFamilyFallback: [
-                                    'Times New Roman',
-                                    'serif',
-                                  ],
-
-                                  fontStyle: FontStyle.italic,
-
-                                  fontSize: 33,
-
-                                  height: 1.13,
-
-                                  color: AppColors.textOnDark,
-                                ),
-                              ),
+                            style: TextStyle(
+                            fontFamily: KitabiTypography.headingFamily,
+                           fontStyle: arabic
+                           ? FontStyle.normal
+                          : FontStyle.italic,
+                           fontSize: 30,
+                           height: 1.2,
+                           color: AppColors.textOnDark,
+  ),
+),
                             ),
 
                             const SizedBox(height: 18),
 
-                            // ================= WELCOME TITLE =================
-
-                            Text(
-                              AppStrings.welcomeTitle,
-
-                              textAlign: TextAlign.center,
-
-                              style: theme.textTheme.titleMedium
-                                  ?.copyWith(
-                                color: AppColors.textOnDark,
-
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-
-                            const SizedBox(height: 7),
+                          const SizedBox(height: 30),
 
                             // ================= WELCOME SUBTITLE =================
 

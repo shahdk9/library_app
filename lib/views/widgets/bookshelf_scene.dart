@@ -1,17 +1,64 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
-class BookshelfScene extends StatelessWidget {
+class BookshelfScene extends StatefulWidget {
   const BookshelfScene({super.key});
 
   @override
+  State<BookshelfScene> createState() =>
+      _BookshelfSceneState();
+}
+
+class _BookshelfSceneState extends State<BookshelfScene>
+    with SingleTickerProviderStateMixin {
+
+  late final AnimationController _controller;
+  bool _started = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2400),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    if (_started) return;
+
+    _started = true;
+
+    if (MediaQuery.of(context).disableAnimations) {
+      _controller.value = 1;
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _controller.forward();
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return const ExcludeSemantics(
+    return ExcludeSemantics(
       child: SizedBox(
-        width: 290,
-        height: 190,
+        width: 300,
+        height: 210,
+
         child: CustomPaint(
-          painter: _BookshelfPainter(),
+          painter: _BookshelfPainter(_controller),
         ),
       ),
     );
@@ -19,187 +66,321 @@ class BookshelfScene extends StatelessWidget {
 }
 
 class _BookshelfPainter extends CustomPainter {
-  const _BookshelfPainter();
+
+  final Animation<double> animation;
+
+  _BookshelfPainter(this.animation)
+      : super(repaint: animation);
+
+  double get angle {
+
+    final t = ((animation.value - 0.22) / 0.65)
+        .clamp(0.0, 1.0)
+        .toDouble();
+
+    final eased = Curves.easeInOutCubic.transform(t);
+
+    // Calculate the natural contact angle.
+
+    final finalAngle = math.atan2(22, 102);
+
+    return eased * finalAngle;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
+
     final scale = math.min(
       size.width / 280,
-      size.height / 180,
+      size.height / 190,
     );
 
     canvas.save();
 
     canvas.translate(
       (size.width - 280 * scale) / 2,
-      (size.height - 180 * scale) / 2,
+      (size.height - 190 * scale) / 2,
     );
 
     canvas.scale(scale);
 
+    // SOFT SHADOW
+
     canvas.drawOval(
-      const Rect.fromLTWH(14, 147, 252, 22),
+      const Rect.fromLTWH(17, 158, 248, 15),
+
       Paint()
-        ..color = const Color(0x22421518)
+        ..color = const Color(0x20421518)
         ..maskFilter = const MaskFilter.blur(
           BlurStyle.normal,
           7,
         ),
     );
 
-    const heights = [
-      86.0,
-      116.0,
-      127.0,
-      98.0,
-      108.0,
-    ];
+    // FIRST BOOK
 
-    const widths = [
-      25.0,
-      29.0,
-      33.0,
-      28.0,
-      25.0,
-    ];
-
-    const colors = [
-      Color(0xFF78393B),
-      Color(0xFF8A9278),
-      Color(0xFF69282B),
-      Color(0xFFC2A580),
-      Color(0xFF526052),
-    ];
-
-    double x = 25;
-
-    for (int i = 0; i < heights.length; i++) {
-      final height = heights[i];
-      final width = widths[i];
-      final top = 149 - height;
-
-      final rect = Rect.fromLTWH(
-        x,
-        top,
-        width,
-        height,
-      );
-
-      final book = RRect.fromRectAndRadius(
-        rect,
-        const Radius.circular(3),
-      );
-
-      canvas.drawRRect(
-        book.shift(const Offset(2, 2)),
-        Paint()..color = const Color(0x29421518),
-      );
-
-      canvas.drawRRect(
-        book,
-        Paint()
-          ..shader = LinearGradient(
-            colors: [
-              Color.lerp(colors[i], Colors.white, .12)!,
-              colors[i],
-              Color.lerp(colors[i], Colors.black, .18)!,
-            ],
-          ).createShader(rect),
-      );
-
-      for (final y in [
-        top + 8,
-        top + 12,
-        136.0,
-        140.0,
-      ]) {
-        canvas.drawRect(
-          Rect.fromLTWH(x + 2, y, width - 4, 1.3),
-          Paint()..color = const Color(0xBBD8B365),
-        );
-      }
-
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(
-            x + 7,
-            top + height * .38,
-            width - 14,
-            17,
-          ),
-          const Radius.circular(2),
-        ),
-        Paint()
-          ..color = const Color(0x55D8B365)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = .8,
-      );
-
-      x += width + 3;
-    }
-
-    _stackedBook(
+    drawBook(
       canvas,
-      const Rect.fromLTWH(180, 130, 76, 19),
+      const Rect.fromLTWH(24, 59, 25, 91),
+      const Color(0xFF78393B),
+      0,
+    );
+
+    // SECOND BOOK
+
+    drawBook(
+      canvas,
+      const Rect.fromLTWH(54, 31, 29, 119),
+      const Color(0xFF657460),
+      1,
+    );
+
+    // BEIGE SUPPORTING BOOK
+
+    drawBook(
+      canvas,
+      const Rect.fromLTWH(137, 48, 33, 102),
+      const Color(0xFFC2A580),
+      2,
+    );
+
+    // LEANING BURGUNDY BOOK
+
+    const movingBook = Rect.fromLTWH(
+      91,
+      22,
+      24,
+      128,
+    );
+
+    canvas.save();
+
+    canvas.translate(
+      movingBook.right,
+      movingBook.bottom,
+    );
+
+    canvas.rotate(angle);
+
+    canvas.translate(
+      -movingBook.right,
+      -movingBook.bottom,
+    );
+
+    drawBook(
+      canvas,
+      movingBook,
+      const Color(0xFF69282B),
+      3,
+    );
+
+    canvas.restore();
+
+    // STACKED BOOKS
+
+    drawStackedBook(
+      canvas,
+      const Rect.fromLTWH(185, 128, 78, 22),
       const Color(0xFF69282B),
     );
 
-    _stackedBook(
+    drawStackedBook(
       canvas,
-      const Rect.fromLTWH(185, 112, 65, 18),
-      const Color(0xFFAE9272),
+      const Rect.fromLTWH(191, 109, 65, 19),
+      const Color(0xFF657460),
+    );
+
+    // WOODEN SHELF
+
+    final shelf = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(15, 150, 253, 11),
+      const Radius.circular(3),
     );
 
     canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTWH(17, 149, 248, 8),
-        const Radius.circular(3),
-      ),
-      Paint()..color = const Color(0xFF936B4F),
+      shelf,
+
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+
+          colors: [
+            Color(0xFFB48C65),
+            Color(0xFF936B4F),
+            Color(0xFF795238),
+          ],
+
+        ).createShader(shelf.outerRect),
     );
 
     canvas.drawRect(
-      const Rect.fromLTWH(20, 150, 242, 1.5),
-      Paint()..color = const Color(0x66F8EBD9),
+      const Rect.fromLTWH(19, 151, 245, 1.5),
+
+      Paint()
+        ..color = const Color(0x77F8EBD9),
     );
 
     canvas.restore();
   }
 
-  void _stackedBook(
+  void drawBook(
+    Canvas canvas,
+    Rect rect,
+    Color color,
+    int type,
+  ) {
+
+    final book = RRect.fromRectAndRadius(
+      rect,
+      const Radius.circular(3),
+    );
+
+    // BOOK SHADOW
+
+    canvas.drawRRect(
+      book.shift(const Offset(1.5, 2)),
+
+      Paint()
+        ..color = const Color(0x20421518),
+    );
+
+    // COVER
+
+    canvas.drawRRect(
+      book,
+
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            Color.lerp(color, Colors.white, .12)!,
+            color,
+            Color.lerp(color, Colors.black, .22)!,
+          ],
+        ).createShader(rect),
+    );
+
+    // SPINE EDGE
+
+    canvas.drawRect(
+      Rect.fromLTWH(
+        rect.left + 2,
+        rect.top + 3,
+        1.2,
+        rect.height - 6,
+      ),
+
+      Paint()
+        ..color = const Color(0x22FFFFFF),
+    );
+
+    final decorationColor = type == 2
+        ? const Color(0xAA795A40)
+        : const Color(0xCCD8B77B);
+
+    // GOLDEN LINES
+
+    for (final y in [
+      rect.top + 9,
+      rect.top + 13,
+      rect.bottom - 13,
+      rect.bottom - 9,
+    ]) {
+
+      canvas.drawRect(
+        Rect.fromLTWH(
+          rect.left + 4,
+          y,
+          rect.width - 8,
+          1.1,
+        ),
+
+        Paint()..color = decorationColor,
+      );
+    }
+
+    // CENTRAL DECORATION
+
+    final label = Rect.fromLTWH(
+      rect.left + 7,
+      rect.top + rect.height * 0.34,
+      rect.width - 14,
+      rect.height * 0.32,
+    );
+
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        label,
+        const Radius.circular(1.5),
+      ),
+
+      Paint()
+        ..color = decorationColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = .7,
+    );
+
+    // SMALL DIAMOND
+
+    final cx = rect.center.dx;
+    final cy = rect.top + 25;
+
+    final diamond = Path()
+      ..moveTo(cx, cy - 4)
+      ..lineTo(cx + 3, cy)
+      ..lineTo(cx, cy + 4)
+      ..lineTo(cx - 3, cy)
+      ..close();
+
+    canvas.drawPath(
+      diamond,
+
+      Paint()..color = decorationColor,
+    );
+  }
+
+  void drawStackedBook(
     Canvas canvas,
     Rect rect,
     Color color,
   ) {
+
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         rect,
         const Radius.circular(3),
       ),
+
       Paint()..color = color,
     );
 
     final pages = Rect.fromLTRB(
       rect.left + 8,
-      rect.top + 3,
+      rect.top + 4,
       rect.right - 2,
-      rect.bottom - 3,
+      rect.bottom - 4,
     );
 
     canvas.drawRect(
       pages,
-      Paint()..color = const Color(0xFFF2DEC0),
+
+      Paint()
+        ..color = const Color(0xFFF1DDC0),
     );
 
-    for (double y = pages.top + 2;
-        y < pages.bottom;
-        y += 3) {
+    for (
+      double y = pages.top + 2;
+      y < pages.bottom;
+      y += 3
+    ) {
+
       canvas.drawLine(
         Offset(pages.left + 2, y),
         Offset(pages.right - 1, y),
+
         Paint()
-          ..color = const Color(0x447B624C)
-          ..strokeWidth = .5,
+          ..color = const Color(0x558B7052)
+          ..strokeWidth = .6,
       );
     }
   }
@@ -207,5 +388,7 @@ class _BookshelfPainter extends CustomPainter {
   @override
   bool shouldRepaint(
     covariant _BookshelfPainter oldDelegate,
-  ) => false;
+  ) {
+    return oldDelegate.animation != animation;
+  }
 }
