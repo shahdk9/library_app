@@ -22,6 +22,7 @@ import 'profile_screen.dart';
 import 'notifications_screen.dart';
 import 'package:get/get.dart';
 import '../../services/favorite_service.dart';
+import '../../services/order_service.dart';
 
 
 class MainScreen extends StatefulWidget {
@@ -34,6 +35,7 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int selectedIndex = 0;
   late final CatalogService _catalogService;
+  late final OrderService _orderService;
 
 List<BookModel> _catalogBooks = [];
 
@@ -55,6 +57,9 @@ void initState() {
   _favoriteService = FavoriteService(
     Get.find<ApiService>(),
   );
+  _orderService = OrderService(
+  Get.find<ApiService>(),
+);
 
   _loadCatalog();
 
@@ -224,52 +229,92 @@ Future<void> toggleFavorite(BookModel book) async {
   }
 }
 
-  Future<void> openBookDetails(BookModel book) async {
+ bool _openingBook = false;
+
+Future<void> openBookDetails(BookModel book) async {
+  if (_openingBook) return;
+
+  _openingBook = true;
+
+  try {
+    final freshBook =
+        await _catalogService.getBook(book.id);
+
+    if (!mounted) return;
+
     final selectedQuantity = await Navigator.push<int>(
       context,
       MaterialPageRoute(
-        builder: (context) => BookDetailsScreen(book: book),
+        builder: (context) => BookDetailsScreen(
+          book: freshBook,
+        ),
       ),
     );
 
     if (!mounted) return;
 
-    if (selectedQuantity != null) {
-      final existingIndex = cartItems.indexWhere(
-        (item) => item.bookId == book.id,
+    if (selectedQuantity == null) return;
+
+    final existingIndex = cartItems.indexWhere(
+      (item) => item.bookId == freshBook.id,
+    );
+
+    final existingQuantity = existingIndex != -1
+        ? cartItems[existingIndex].quantity
+        : 0;
+
+    final newQuantity =
+        existingQuantity + selectedQuantity;
+
+    if (newQuantity > freshBook.quantity) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.insufficientQuantity,
+          ),
+        ),
       );
 
-      final existingQuantity = existingIndex != -1
-          ? cartItems[existingIndex].quantity
-          : 0;
+      return;
+    }
 
-      final newQuantity =
-          existingQuantity + selectedQuantity;
+    setState(() {
+      if (existingIndex != -1) {
+        final oldItem = cartItems[existingIndex];
 
-      if (newQuantity > book.quantity) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppStrings.insufficientQuantity),
+        cartItems[existingIndex] = CartItemModel(
+          id: oldItem.id,
+          book: freshBook,
+          quantity: newQuantity,
+          dueDate: oldItem.dueDate,
+        );
+      } else {
+        cartItems.add(
+          CartItemModel(
+            book: freshBook,
+            quantity: selectedQuantity,
           ),
         );
-
-        return;
       }
+    });
+  } catch (error) {
+    debugPrint('Book details error: $error');
 
-      setState(() {
-        if (existingIndex != -1) {
-          cartItems[existingIndex].quantity = newQuantity;
-        } else {
-          cartItems.add(
-            CartItemModel(
-              book: book,
-              quantity: selectedQuantity,
-            ),
-          );
-        }
-      });
-    }
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          AppStrings.isArabic
+              ? 'تعذر تحميل بيانات الكتاب'
+              : 'Unable to load book details',
+        ),
+      ),
+    );
+  } finally {
+    _openingBook = false;
   }
+}
 
   void openCart() {
     Navigator.push(
@@ -288,8 +333,25 @@ Future<void> toggleFavorite(BookModel book) async {
     );
   }
 
-  void openOrders() {
-    Navigator.push(
+ bool _openingOrders = false;
+
+Future<void> openOrders() async {
+  if (_openingOrders) return;
+
+  _openingOrders = true;
+
+  try {
+    final loadedOrders =
+        await _orderService.getOrders();
+
+    if (!mounted) return;
+
+    setState(() {
+      orders.clear();
+      orders.addAll(loadedOrders);
+    });
+
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => OrdersScreen(
@@ -297,7 +359,25 @@ Future<void> toggleFavorite(BookModel book) async {
         ),
       ),
     );
+
+  } catch (error) {
+    debugPrint('Orders load error: $error');
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          AppStrings.isArabic
+              ? 'تعذر تحميل الطلبات'
+              : 'Unable to load orders',
+        ),
+      ),
+    );
+  } finally {
+    _openingOrders = false;
   }
+}
 
   void openNotifications() {
     Navigator.push(
@@ -360,73 +440,32 @@ Future<void> toggleFavorite(BookModel book) async {
   );
 }
 
-  Future<void> openCheckout() async {
-    final order = await Navigator.push<OrderModel>(
-      context,
-      MaterialPageRoute(
-        builder: (context) => CheckoutScreen(
-          cartItems: cartItems,
-        ),
+ Future<void> openCheckout() async {
+  final order = await Navigator.push<OrderModel>(
+    context,
+    MaterialPageRoute(
+      builder: (context) => CheckoutScreen(
+        cartItems: cartItems,
+        onSubmitOrder: _orderService.createOrder,
       ),
-    );
+    ),
+  );
 
-    if (!mounted) return;
+  if (!mounted || order == null) return;
 
-    if (order != null) {
-      final numberedOrder = OrderModel(
-        id: orders.length + 1,
-        userId: order.userId,
-        items: order.items,
-        orderDate: order.orderDate,
-        location: order.location,
-        paymentMethod: order.paymentMethod,
-        status: order.status,
-        paymentStatus: order.paymentStatus,
-      );
+  setState(() {
+    orders.insert(0, order);
+    cartItems.clear();
+  });
 
-      final Map<int, int> requestedQuantities = {};
-      final Map<int, BookModel> books = {};
+  Navigator.pop(context);
 
-      for (var item in order.items) {
-        requestedQuantities.update(
-          item.bookId,
-          (quantity) => quantity + item.quantity,
-          ifAbsent: () => item.quantity,
-        );
-
-        books[item.bookId] = item.book;
-      }
-
-      final bool hasEnoughStock =
-          requestedQuantities.entries.every((entry) {
-        final book = books[entry.key]!;
-        return entry.value <= book.quantity;
-      });
-
-      if (!hasEnoughStock) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppStrings.insufficientQuantity),
-          ),
-        );
-
-        return;
-      }
-
-      setState(() {
-        orders.add(numberedOrder);
-        cartItems.clear();
-      });
-
-      Navigator.pop(context);
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppStrings.orderSuccess),
-        ),
-      );
-    }
-  }
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(AppStrings.orderSuccess),
+    ),
+  );
+}
 
   @override
 void dispose() {
