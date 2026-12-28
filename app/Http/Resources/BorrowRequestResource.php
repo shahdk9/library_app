@@ -16,6 +16,14 @@ class BorrowRequestResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'user' => $this->when(//هون مشان اذا المستخدم كان يوزر عادي تختفي معلوماته من الريسبونس
+                $request->user()->role === 'owner',
+                fn () => $this->whenLoaded('user', fn ($user) => [//اذ محملة بالكونترولر جبلي معلومات اليوزر واذا لاء معناها ماني بحاجتن لا تجيبن
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'mobile' => $user->mobile,
+                ])
+            ),
             'status' => $this->status,
             'payment_status' => $this->payment_status,
             'total_amount' => $this->items->sum(

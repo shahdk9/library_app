@@ -23,6 +23,14 @@ class Book extends Model
         'image',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'quantity' => 'integer',
+            'reserved_quantity' => 'integer',
+        ];
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);

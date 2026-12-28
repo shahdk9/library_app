@@ -34,7 +34,9 @@ class BorrowRequestController extends Controller
 
         $query = BorrowRequest::with('items.book.category');
 
-        if ($request->user()->role !== 'owner') {
+        if ($request->user()->role === 'owner') {
+            $query->with('user:id,name,mobile');
+        } else {
             $query->where('user_id', $request->user()->id);
         }
 
@@ -56,7 +58,6 @@ class BorrowRequestController extends Controller
         $books = $data['books'];
         // انسيت بس بحذف عن طريقها العنصر اللي بمررلها يا كبرامتر
         unset($data['books']);
-        $data['payment_method'] = 'card';
 
         $borrowRequest = DB::transaction(function () use ($request, $data, $books) {
 
@@ -65,7 +66,9 @@ class BorrowRequestController extends Controller
             foreach ($books as $bookData) {
                 $book = Book::findOrFail($bookData['id']);
 
-                if ($book->quantity < $bookData['quantity']) {
+                $availableQuantity = $book->quantity - $book->reserved_quantity;
+
+                if ($availableQuantity < $bookData['quantity']) {
                     throw ValidationException::withMessages([
                         'books' => "The requested quantity for {$book->name} is not available.",
                     ]);
@@ -100,6 +103,10 @@ class BorrowRequestController extends Controller
 
         $borrowRequest->load('items.book.category');
 
+        if (request()->user()->role === 'owner') {
+            $borrowRequest->load('user:id,name,mobile');
+        }
+
         return new BorrowRequestResource($borrowRequest);
     }
 
@@ -123,6 +130,15 @@ class BorrowRequestController extends Controller
                 ]);
             }
 
+            if (
+                $status === 'cancelled' &&
+                $borrowRequest->payment_status === 'paid'
+            ) {
+                throw ValidationException::withMessages([
+                    'status' => 'A paid borrow request cannot be cancelled.',
+                ]);
+            }
+
             if ($status === 'sent') {
 
                 if ($borrowRequest->payment_status !== 'paid') {
@@ -133,19 +149,23 @@ class BorrowRequestController extends Controller
 
                 $borrowRequest->load('items');
 
-                foreach ($borrowRequest->items as $item) {
+                foreach ($borrowRequest->items->sortBy('book_id') as $item) {
 
                     $book = Book::where('id', $item->book_id)
                         ->lockForUpdate()
                         ->firstOrFail();
 
-                    if ($book->quantity < $item->quantity) {
+                    if (
+                        $book->quantity < $item->quantity ||
+                        $book->reserved_quantity < $item->quantity
+                    ) {
                         throw ValidationException::withMessages([
-                            'books' => "The requested quantity for {$book->name} is not available.",
+                            'books' => "Insufficient stock or reserved quantity for {$book->name}.",
                         ]);
                     }
 
                     $book->decrement('quantity', $item->quantity);
+                    $book->decrement('reserved_quantity', $item->quantity);
                 }
             }
 
@@ -198,6 +218,8 @@ class BorrowRequestController extends Controller
             $borrowRequest = BorrowRequest::where('id', $borrowRequest->id)
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            $this->authorize('initiatePayment', $borrowRequest);
 
             if ($borrowRequest->payment_status === 'paid') {
                 throw ValidationException::withMessages([
@@ -280,7 +302,11 @@ class BorrowRequestController extends Controller
                 ]);
             }
 
-            $result = $gateway->processPayment($card);
+            if (! $this->checkAvailability($borrowRequest)) {
+                $result = 'out_of_stock';
+            } else {
+                $result = $gateway->processPayment($card);
+            }
 
             $success = $result === 'successful';
 
@@ -289,6 +315,8 @@ class BorrowRequestController extends Controller
             ]);
 
             if ($success) {
+                $this->reserveBooks($borrowRequest);
+
                 $borrowRequest->update([
                     'payment_status' => 'paid',
                 ]);
@@ -308,6 +336,7 @@ class BorrowRequestController extends Controller
                 'insufficient_funds' => 'Insufficient funds.',
                 'expired_card' => 'Your card has expired.',
                 'invalid_card' => 'Invalid card.',
+                'out_of_stock' => 'Some requested books are no longer available.',
                 default => 'Payment failed.',
             },
             'result' => $data['result'],
@@ -371,5 +400,37 @@ class BorrowRequestController extends Controller
             ->additional([
                 'message' => 'Books returned successfully.',
             ]);
+    }
+
+    private function checkAvailability(BorrowRequest $borrowRequest): bool
+    {
+        $borrowRequest->load([
+            'items.book' => fn ($query) => $query
+                ->orderBy('id')
+                ->lockForUpdate(),
+        ]);
+
+        foreach ($borrowRequest->items as $item) {
+
+            $book = $item->book;
+
+            $availableQuantity = $book->quantity - $book->reserved_quantity;
+
+            if ($availableQuantity < $item->quantity) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function reserveBooks(BorrowRequest $borrowRequest): void
+    {
+        foreach ($borrowRequest->items as $item) {
+            $item->book->increment(
+                'reserved_quantity',
+                $item->quantity
+            );
+        }
     }
 }
