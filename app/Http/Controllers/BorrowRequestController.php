@@ -32,7 +32,7 @@ class BorrowRequestController extends Controller
 
         $perPage = $validated['per_page'] ?? 10;
 
-        $query = BorrowRequest::with(['items.book.category', 'user']);
+        $query = BorrowRequest::with('items.book.category');
 
         if ($request->user()->role !== 'owner') {
             $query->where('user_id', $request->user()->id);
@@ -84,7 +84,7 @@ class BorrowRequestController extends Controller
             return $borrowRequest;
         });
         $borrowRequest->refresh();
-        $borrowRequest->load(['items.book.category', 'user']);
+        $borrowRequest->load('items.book.category');
 
         return (new BorrowRequestResource($borrowRequest))
             ->response()
@@ -98,7 +98,7 @@ class BorrowRequestController extends Controller
     {
         $this->authorize('view', $borrowRequest);
 
-        $borrowRequest->load(['items.book.category', 'user']);
+        $borrowRequest->load('items.book.category');
 
         return new BorrowRequestResource($borrowRequest);
     }
@@ -156,7 +156,7 @@ class BorrowRequestController extends Controller
             return $borrowRequest;
         });
 
-        $borrowRequest->load(['items.book.category', 'user']);
+        $borrowRequest->load('items.book.category');
 
         return new BorrowRequestResource($borrowRequest);
     }
@@ -184,7 +184,7 @@ class BorrowRequestController extends Controller
             return $borrowRequest;
         });
 
-        $borrowRequest->load(['items.book.category', 'user']);
+        $borrowRequest->load('items.book.category');
 
         return new BorrowRequestResource($borrowRequest);
     }

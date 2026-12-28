@@ -75,17 +75,4 @@ class BorrowRequestTest extends TestCase
         Sanctum::actingAs(User::factory()->owner()->create());
         $this->getJson('/api/borrow-requests')->assertJsonCount(1, 'data');
     }
-
-    public function test_owner_sees_who_made_the_request(): void
-    {
-        $borrower = User::factory()->create();
-        $user = ['id' => $borrower->id, 'name' => $borrower->name, 'mobile' => $borrower->mobile];
-
-        Sanctum::actingAs($borrower);
-        $id = $this->borrow(Book::factory()->create(), 1)->assertJsonPath('data.user', $user)->json('data.id');
-
-        Sanctum::actingAs(User::factory()->owner()->create());
-        $this->getJson('/api/borrow-requests')->assertOk()->assertJsonPath('data.0.user', $user);
-        $this->getJson("/api/borrow-requests/{$id}")->assertOk()->assertJsonPath('data.user', $user);
-    }
 }

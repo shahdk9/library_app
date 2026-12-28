@@ -24,11 +24,6 @@ class BorrowRequestResource extends JsonResource
             'location' => $this->location,
             'payment_method' => $this->payment_method,
             'created_at' => $this->created_at,
-            'user' => $this->whenLoaded('user', fn () => [
-                'id' => $this->user->id,
-                'name' => $this->user->name,
-                'mobile' => $this->user->mobile,
-            ]),
             'items' => BorrowRequestItemResource::collection(
                 $this->whenLoaded('items')
             ),
