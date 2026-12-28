@@ -21,6 +21,7 @@ import 'orders_screen.dart';
 import 'profile_screen.dart';
 import 'notifications_screen.dart';
 import 'package:get/get.dart';
+import '../../services/favorite_service.dart';
 
 
 class MainScreen extends StatefulWidget {
@@ -43,6 +44,7 @@ bool _catalogLoading = true;
 bool _catalogFailed = false;
 
 @override
+@override
 void initState() {
   super.initState();
 
@@ -50,7 +52,55 @@ void initState() {
     Get.find<ApiService>(),
   );
 
+  _favoriteService = FavoriteService(
+    Get.find<ApiService>(),
+  );
+
   _loadCatalog();
+
+  _loadFavorites();
+}
+
+Future<bool> _loadFavorites() async {
+  if (_favoritesLoading) return false;
+
+  _favoritesLoading = true;
+
+  try {
+    final books =
+        await _favoriteService.getFavorites();
+
+    if (!mounted) return false;
+
+    setState(() {
+      _favoriteBooks.value = books;
+      _favoritesReady = true;
+    });
+
+    debugPrint('Favorites: ${books.length}');
+
+    return true;
+  } catch (error) {
+    debugPrint('Favorites load error: $error');
+
+    _favoritesReady = false;
+
+    return false;
+  } finally {
+    _favoritesLoading = false;
+  }
+}
+
+void _showFavoriteMessage(String ar, String en) {
+  if (!mounted) return;
+
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(
+        AppStrings.isArabic ? ar : en,
+      ),
+    ),
+  );
 }
 
 Future<void> _loadCatalog() async {
@@ -88,19 +138,91 @@ Future<void> _loadCatalog() async {
   }
 }
 
-  final Set<int> favoriteBookIds = {};
+ late final FavoriteService _favoriteService;
+
+final ValueNotifier<List<BookModel>> _favoriteBooks =
+    ValueNotifier<List<BookModel>>([]);
+
+bool _favoritesLoading = false;
+bool _favoritesReady = false;
+bool _favoriteBusy = false;
+
+Set<int> get favoriteBookIds {
+  return _favoriteBooks.value
+      .map((book) => book.id)
+      .toSet();
+}
   final List<CartItemModel> cartItems = [];
   final List<OrderModel> orders = [];
+Future<void> toggleFavorite(BookModel book) async {
+  if (_favoriteBusy) return;
 
-  void toggleFavorite(BookModel book) {
+  if (_favoritesLoading) {
+    _showFavoriteMessage(
+      'جاري تحميل المفضلة',
+      'Loading favorites',
+    );
+    return;
+  }
+
+  _favoriteBusy = true;
+
+  try {
+    if (!_favoritesReady) {
+      final loaded = await _loadFavorites();
+
+      if (!mounted) return;
+
+      if (!loaded) {
+        _showFavoriteMessage(
+          'تعذر تحميل المفضلة',
+          'Unable to load favorites',
+        );
+        return;
+      }
+    }
+
+    final isFavorite =
+        favoriteBookIds.contains(book.id);
+
+    if (isFavorite) {
+      await _favoriteService.removeFavorite(
+        book.id,
+      );
+    } else {
+      await _favoriteService.addFavorite(
+        book.id,
+      );
+    }
+
+    if (!mounted) return;
+
     setState(() {
-      if (favoriteBookIds.contains(book.id)) {
-        favoriteBookIds.remove(book.id);
+      if (isFavorite) {
+        _favoriteBooks.value =
+            _favoriteBooks.value.where((item) {
+          return item.id != book.id;
+        }).toList();
       } else {
-        favoriteBookIds.add(book.id);
+        _favoriteBooks.value = [
+          book,
+          ..._favoriteBooks.value,
+        ];
       }
     });
+  } catch (error) {
+    debugPrint('Favorite update error: $error');
+
+    _favoritesReady = false;
+
+    _showFavoriteMessage(
+      'تعذر تحديث المفضلة، حاولي مجدداً',
+      'Unable to update favorites. Try again.',
+    );
+  } finally {
+    _favoriteBusy = false;
   }
+}
 
   Future<void> openBookDetails(BookModel book) async {
     final selectedQuantity = await Navigator.push<int>(
@@ -187,19 +309,56 @@ Future<void> _loadCatalog() async {
     );
   }
 
-  void openFavorites() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => FavoritesScreen(
-          catalogBooks: _catalogBooks,
-          favoriteBookIds: favoriteBookIds,
-          onFavoritePressed: toggleFavorite,
-          onBookPressed: openBookDetails,
-        ),
-      ),
+ Future<void> openFavorites() async {
+  if (_favoritesLoading) {
+    _showFavoriteMessage(
+      'جاري تحميل المفضلة',
+      'Loading favorites',
     );
+    return;
   }
+
+  if (!_favoritesReady) {
+    final loaded = await _loadFavorites();
+
+    if (!mounted) return;
+
+    if (!loaded) {
+      _showFavoriteMessage(
+        'تعذر تحميل المفضلة',
+        'Unable to load favorites',
+      );
+      return;
+    }
+  }
+
+  if (!mounted) return;
+
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) {
+        return ValueListenableBuilder<List<BookModel>>(
+          valueListenable: _favoriteBooks,
+
+          builder: (context, books, child) {
+            return FavoritesScreen(
+              catalogBooks: books,
+
+              favoriteBookIds: books
+                  .map((book) => book.id)
+                  .toSet(),
+
+              onFavoritePressed: toggleFavorite,
+
+              onBookPressed: openBookDetails,
+            );
+          },
+        );
+      },
+    ),
+  );
+}
 
   Future<void> openCheckout() async {
     final order = await Navigator.push<OrderModel>(
@@ -268,6 +427,12 @@ Future<void> _loadCatalog() async {
       );
     }
   }
+
+  @override
+void dispose() {
+  _favoriteBooks.dispose();
+  super.dispose();
+}
 
   @override
   Widget build(BuildContext context) =>
