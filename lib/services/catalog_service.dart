@@ -8,6 +8,22 @@ class CatalogService {
   final ApiService _apiService;
 
   CatalogService(this._apiService);
+  Future<BookModel> getBook(int bookId) async {
+  final response =
+      await _apiService.dio.get<Map<String, dynamic>>(
+    '${ApiConstants.books}/$bookId',
+  );
+
+  final data = response.data;
+
+  if (data == null) {
+    throw const FormatException('Empty book response');
+  }
+
+  return BookModel.fromJson(
+    Map<String, dynamic>.from(data['data'] as Map),
+  );
+}
 
   Future<List<CategoryModel>> getCategories() async {
     final response =
