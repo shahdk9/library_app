@@ -111,6 +111,7 @@ php artisan serve
 
 - `status`: `preparing` أو `sent` أو `received` أو `cancelled`.
 - `payment_status`: `unpaid` أو `paid`. الدفع بالبطاقة بس، فما في داعي لإرسال `payment_method`.
+- كل طلب بيرجع معه `user` (`id`, `name`, `mobile`)، وهو المستعير صاحب الطلب.
 - كمية الكتاب بتنقص لما يصير الطلب `sent`.
 - `/favorites` بيرجع الكتب بنفس شكل `/books`، بس بدون صفحات.
 - إذا الكتاب موجود بالمفضلة وانضاف مرة تانية ما بيتكرر.
