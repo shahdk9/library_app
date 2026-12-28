@@ -1,144 +1,77 @@
 import 'dart:math';
+
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
 import 'package:library_app/core/theme/app_strings.dart';
-import 'package:library_app/data/mock_data.dart';
+import 'package:library_app/core/network/api_service.dart';
+import 'package:library_app/services/catalog_service.dart';
+
 import 'package:library_app/models/book_model.dart';
 import 'package:library_app/models/category_model.dart';
 import 'package:library_app/models/order_model.dart';
-import 'package:library_app/models/order_item_model.dart';
 import 'package:library_app/models/user_model.dart';
 
 class Store extends ChangeNotifier {
   static const int lowStock = 5;
 
-  final List<BookModel> books = [
-    ...MockData.books,
-  ];
+  // ================= DATA =================
 
-  final List<CategoryModel> categories = [
-    ...MockData.categories,
-  ];
+  final List<BookModel> books = [];
 
-  final List<UserModel> users = const [
-    UserModel(
-      id: 1,
-      fullName: 'صاحب المكتبة',
-      mobile: '0900000000',
-      role: UserRole.admin,
-    ),
-    UserModel(
-      id: 2,
-      fullName: 'سارة أحمد',
-      mobile: '0911111111',
-      role: UserRole.borrower,
-    ),
-    UserModel(
-      id: 3,
-      fullName: 'محمد علي',
-      mobile: '0922222222',
-      role: UserRole.borrower,
-    ),
-    UserModel(
-      id: 4,
-      fullName: 'ليلى حسن',
-      mobile: '0933333333',
-      role: UserRole.borrower,
-    ),
-  ];
+  final List<CategoryModel> categories = [];
 
-  late final List<OrderModel> orders = [
-    _seed(
-      1006,
-      2,
-      0,
-      {0: 1, 5: 1},
-    ),
-    _seed(
-      1005,
-      3,
-      1,
-      {4: 2},
-    ),
-    _seed(
-      1004,
-      4,
-      4,
-      {1: 1},
-      status: OrderStatus.preparing,
-      paymentStatus: PaymentStatus.paid,
-    ),
-    _seed(
-      1003,
-      2,
-      9,
-      {0: 2, 2: 1},
-      status: OrderStatus.sent,
-      paymentStatus: PaymentStatus.paid,
-    ),
-    _seed(
-      1002,
-      3,
-      18,
-      {3: 1},
-      status: OrderStatus.received,
-      paymentStatus: PaymentStatus.paid,
-    ),
-    _seed(
-      1001,
-      4,
-      35,
-      {0: 1, 4: 1},
-      status: OrderStatus.received,
-      paymentStatus: PaymentStatus.paid,
-    ),
-  ];
+  final List<UserModel> users = [];
+
+  final List<OrderModel> orders = [];
+
+  // ================= TRANSLATION =================
 
   String _tr(String ar, String en) {
     return AppStrings.isArabic ? ar : en;
   }
 
-  OrderModel _seed(
-    int id,
-    int userId,
-    int ago,
-    Map<int, int> items, {
-    OrderStatus status = OrderStatus.preparing,
-    PaymentStatus paymentStatus = PaymentStatus.unpaid,
-  }) {
-    final date = DateTime.now().subtract(
-      Duration(days: ago),
+  // ================= LOAD CATALOG FROM API =================
+
+  Future<void> loadCatalog() async {
+    final catalogService = CatalogService(
+      Get.find<ApiService>(),
     );
 
-    return OrderModel(
-      id: id,
-      userId: userId,
-      orderDate: date,
-      location: 'دمشق',
-      paymentMethod: PaymentMethod.card,
-      status: status,
-      paymentStatus: paymentStatus,
-      items: [
-        for (final (i, e) in items.entries.indexed)
-          OrderItemModel(
-            book: MockData.books[e.key],
-            quantity: e.value,
-            unitPrice: MockData.books[e.key].price,
-            dueDate: date.add(
-              Duration(days: 14 + i * 7),
-            ),
-          ),
-      ],
-    );
+    final loadedCategories =
+        await catalogService.getCategories();
+
+    final loadedBooks =
+        await catalogService.getBooks();
+
+    categories
+      ..clear()
+      ..addAll(loadedCategories);
+
+    books
+      ..clear()
+      ..addAll(loadedBooks);
+
+    debugPrint('Admin categories: ${categories.length}');
+    debugPrint('Admin books: ${books.length}');
+
+    notifyListeners();
   }
+
+  // ================= UPDATE UI =================
 
   void update([VoidCallback? change]) {
     change?.call();
     notifyListeners();
   }
 
+  // ================= GENERATE ID =================
+
   int nextId(Iterable<int> ids) {
     return ids.fold<int>(0, max) + 1;
   }
+
+  // ================= FIND USER =================
 
   UserModel? user(int? id) {
     for (final u in users) {
@@ -150,6 +83,8 @@ class Store extends ChangeNotifier {
     return null;
   }
 
+  // ================= FIND BOOK =================
+
   BookModel? findBook(int id) {
     for (final b in books) {
       if (b.id == id) {
@@ -159,6 +94,8 @@ class Store extends ChangeNotifier {
 
     return null;
   }
+
+  // ================= UPDATE BOOK QUANTITY =================
 
   BookModel _withQuantity(
     BookModel book,
@@ -178,10 +115,13 @@ class Store extends ChangeNotifier {
     );
   }
 
+  // ================= BORROWED BOOKS =================
+
   Map<BookModel, int> borrowed([
     Iterable<OrderModel>? from,
   ]) {
     final quantities = <int, int>{};
+
     final snapshots = <int, BookModel>{};
 
     for (final o in from ?? orders) {
@@ -208,6 +148,8 @@ class Store extends ChangeNotifier {
     };
   }
 
+  // ================= DELETE BOOK =================
+
   bool deleteBook(BookModel b) {
     final usedInOrders = orders.any(
       (o) => o.items.any(
@@ -228,6 +170,8 @@ class Store extends ChangeNotifier {
     return true;
   }
 
+  // ================= DELETE CATEGORY =================
+
   bool deleteCategory(CategoryModel c) {
     final hasBooks = books.any(
       (b) => b.categoryId == c.id,
@@ -245,6 +189,8 @@ class Store extends ChangeNotifier {
 
     return true;
   }
+
+  // ================= CHANGE ORDER STATUS =================
 
   String? setStatus(
     OrderModel order,
@@ -340,5 +286,7 @@ class Store extends ChangeNotifier {
     return null;
   }
 }
+
+// ================= GLOBAL STORE =================
 
 final store = Store();

@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_strings.dart';
 import '../../core/theme/kitabi_typography.dart';
 import '../../models/cart_item_model.dart';
+import '../widgets/book_cover.dart';
 
 class CartScreen extends StatefulWidget {
   final List<CartItemModel> cartItems;
@@ -113,29 +114,13 @@ class _CartScreenState extends State<CartScreen> {
                                 // Book cover
 
                                 SizedBox(
-                                  width: 75,
-
-                                  height: 100,
-
-                                  child: book.image != null
-                                      ? Image.asset(
-                                          book.image!,
-
-                                          fit: BoxFit.contain,
-
-                                          errorBuilder: (_, __, ___) =>
-                                              const Icon(
-                                            Icons.auto_stories,
-                                            size: 40,
-                                            color: AppColors.primary,
-                                          ),
-                                        )
-                                      : const Icon(
-                                          Icons.auto_stories,
-                                          size: 40,
-                                          color: AppColors.primary,
-                                        ),
-                                ),
+                                    width: 75,
+                                    height: 100,
+                                    child: BookCover(
+                                   book: book,
+                                  fit: BoxFit.contain,
+                        ),
+),
 
                                 const SizedBox(width: 12),
 

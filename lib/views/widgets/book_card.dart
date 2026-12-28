@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:library_app/core/theme/app_colors.dart';
 import 'package:library_app/core/theme/app_strings.dart';
-
+import 'book_cover.dart';
 import 'package:library_app/models/book_model.dart';
 
 
@@ -38,26 +38,13 @@ class BookCard extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: book.image != null
-                          ? Image.asset(
-                              book.image!,
-                              fit: BoxFit.contain,
-                              errorBuilder:
-                                  (context, error, stackTrace) {
-                                return const Icon(
-                                  Icons.auto_stories_rounded,
-                                  size: 60,
-                                  color: AppColors.primary,
-                                );
-                              },
-                            )
-                          : const Icon(
-                              Icons.auto_stories_rounded,
-                              size: 60,
-                              color: AppColors.primary,
-                            ),
-                    ),
+  borderRadius: BorderRadius.circular(10),
+
+  child: BookCover(
+    book: book,
+    fit: BoxFit.contain,
+  ),
+),
 
                     PositionedDirectional(
                       top: 0,

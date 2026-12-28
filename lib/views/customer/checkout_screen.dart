@@ -3,16 +3,21 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_strings.dart';
 import '../../core/theme/kitabi_typography.dart';
+
 import '../../models/cart_item_model.dart';
 import '../../models/order_item_model.dart';
 import '../../models/order_model.dart';
-import 'card_payment_screen.dart';
+
 class CheckoutScreen extends StatefulWidget {
   final List<CartItemModel> cartItems;
+
+  final Future<OrderModel> Function(OrderModel)
+      onSubmitOrder;
 
   const CheckoutScreen({
     super.key,
     required this.cartItems,
+    required this.onSubmitOrder,
   });
 
   @override
@@ -24,12 +29,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final TextEditingController locationController =
       TextEditingController();
 
+  bool _submitting = false;
+
   double get totalPrice {
     return widget.cartItems.fold<double>(
       0,
       (sum, item) => sum + item.totalPrice,
     );
   }
+
+  // ================= RETURN DATE =================
 
   Future<void> selectDueDate(CartItemModel item) async {
     final today = DateUtils.dateOnly(DateTime.now());
@@ -66,12 +75,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
   }
 
-  void confirmOrder() {
+  // ================= CONFIRM ORDER =================
+
+  Future<void> confirmOrder() async {
+    if (_submitting) return;
+
     final location = locationController.text.trim();
 
-    if (widget.cartItems.isEmpty) {
-      return;
-    }
+    if (widget.cartItems.isEmpty) return;
 
     if (location.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -79,6 +90,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           content: Text(AppStrings.requiredField),
         ),
       );
+
       return;
     }
 
@@ -95,6 +107,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ),
         ),
       );
+
       return;
     }
 
@@ -108,6 +121,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ),
           ),
         );
+
         return;
       }
     }
@@ -123,17 +137,45 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       }).toList(),
 
       orderDate: DateTime.now(),
-
       location: location,
-
       paymentMethod: PaymentMethod.card,
-
       status: OrderStatus.preparing,
-
       paymentStatus: PaymentStatus.unpaid,
     );
 
-    Navigator.pop(context, order);
+    setState(() {
+      _submitting = true;
+    });
+
+    try {
+      final savedOrder =
+          await widget.onSubmitOrder(order);
+
+      if (!mounted) return;
+
+      Navigator.pop(context, savedOrder);
+
+    } catch (error) {
+      debugPrint('Create order error: $error');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.isArabic
+                ? 'تعذر إنشاء الطلب، تحققي من البيانات والكميات'
+                : 'Unable to create order. Check details and quantities.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _submitting = false;
+        });
+      }
+    }
   }
 
   @override
@@ -164,28 +206,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
             style: TextStyle(
               color: const Color(0xFFF8EBD9),
-
               fontFamily: KitabiTypography.headingFamily,
-
               fontFamilyFallback:
                   KitabiTypography.headingFallback,
-
               fontSize: 22,
-
               fontWeight: FontWeight.w700,
             ),
           ),
 
           backgroundColor: AppColors.darkBurgundy,
-
           foregroundColor: const Color(0xFFF8EBD9),
-
           surfaceTintColor: Colors.transparent,
-
           elevation: 0,
-
           scrolledUnderElevation: 0,
-
           centerTitle: true,
 
           iconTheme: const IconThemeData(
@@ -200,11 +233,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           padding: const EdgeInsets.all(20),
 
           child: Column(
-            crossAxisAlignment:
-                CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
 
             children: [
-              // Delivery location
+              // ================= DELIVERY LOCATION =================
 
               Text(
                 AppStrings.deliveryLocation,
@@ -219,15 +251,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
               TextField(
                 controller: locationController,
+                enabled: !_submitting,
+                maxLength: 255,
 
                 decoration: const InputDecoration(
                   border: OutlineInputBorder(),
+                  counterText: '',
                 ),
               ),
 
               const SizedBox(height: 25),
 
-              // Return date
+              // ================= RETURN DATE =================
 
               Text(
                 AppStrings.returnDate,
@@ -266,8 +301,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         const SizedBox(height: 10),
 
                         OutlinedButton.icon(
-                          onPressed: () =>
-                              selectDueDate(item),
+                          onPressed: _submitting
+                              ? null
+                              : () => selectDueDate(item),
 
                           icon: const Icon(
                             Icons.calendar_month,
@@ -289,7 +325,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
               const SizedBox(height: 25),
 
-              // Payment method
+              // ================= PAYMENT METHOD =================
 
               Text(
                 AppStrings.paymentMethod,
@@ -312,16 +348,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
 
                   title: Text(AppStrings.card),
-                  onTap: () {
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (context) => CardPaymentScreen(
-        amount: totalPrice,
-      ),
-    ),
-  );
-},
+
+                  subtitle: Text(
+                    AppStrings.isArabic
+                        ? 'الدفع بعد تأكيد الطلب'
+                        : 'Payment after order confirmation',
+                  ),
 
                   trailing: const Icon(
                     Icons.check_circle,
@@ -332,7 +364,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
               const SizedBox(height: 25),
 
-              // Total price
+              // ================= TOTAL =================
 
               Text(
                 '${AppStrings.total}: '
@@ -346,25 +378,32 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
               const SizedBox(height: 25),
 
-              // Confirm order
+              // ================= CONFIRM BUTTON =================
 
               SizedBox(
                 width: double.infinity,
 
                 child: ElevatedButton(
-                  onPressed: confirmOrder,
+                  onPressed:
+                      _submitting ? null : confirmOrder,
 
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
-
                     foregroundColor: AppColors.textOnDark,
-
                     padding: const EdgeInsets.all(15),
                   ),
 
-                  child: Text(
-                    AppStrings.confirmOrder,
-                  ),
+                  child: _submitting
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.textOnDark,
+                          ),
+                        )
+                      : Text(AppStrings.confirmOrder),
                 ),
               ),
             ],

@@ -1,21 +1,28 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_strings.dart';
 import '../../core/theme/kitabi_typography.dart';
-import '../../data/mock_data.dart';
 import '../../models/book_model.dart';
 import 'animated_library_banner.dart';
+import '../widgets/book_card.dart';
+import '../../models/category_model.dart';
 
 const _cream = Color(0xFFF8EBD9);
 const _goldTrim = Color(0xFFD8B365);
-
 class HomeScreen extends StatefulWidget {
+  final List<BookModel> books;
+  final List<CategoryModel> categories;
+
+  final bool catalogLoading;
+  final bool catalogFailed;
+
+  final Future<void> Function() onRefreshCatalog;
+
   final Set<int> favoriteBookIds;
   final int cartCount;
+
   final VoidCallback onCartPressed;
   final ValueChanged<BookModel> onFavoritePressed;
   final ValueChanged<BookModel> onBookPressed;
@@ -23,6 +30,11 @@ class HomeScreen extends StatefulWidget {
 
   const HomeScreen({
     super.key,
+    required this.books,
+    required this.categories,
+    required this.catalogLoading,
+    required this.catalogFailed,
+    required this.onRefreshCatalog,
     required this.onCartPressed,
     required this.favoriteBookIds,
     required this.cartCount,
@@ -37,7 +49,6 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int? selectedCategoryId;
-  int? _focusedBookId;
   String searchQuery = '';
 
   final GlobalKey _booksKey = GlobalKey();
@@ -55,39 +66,27 @@ void _scrollToBooks() {
   }
 }
 
-  List<BookModel> get filteredBooks {
-    final query = searchQuery.trim().toLowerCase();
+ List<BookModel> get filteredBooks {
+  final query = searchQuery.trim().toLowerCase();
 
-    return MockData.books.where((book) {
-      final matchesSearch =
-          book.name.toLowerCase().contains(query) ||
-          book.author.toLowerCase().contains(query) ||
-          book.category.name.toLowerCase().contains(query);
+  return widget.books.where((book) {
+    final matchesSearch =
+        book.name.toLowerCase().contains(query) ||
+        book.author.toLowerCase().contains(query) ||
+        book.category.nameAr.toLowerCase().contains(query) ||
+        book.category.nameEn.toLowerCase().contains(query);
 
-      final matchesCategory =
-          selectedCategoryId == null ||
-          book.categoryId == selectedCategoryId;
+    final matchesCategory =
+        selectedCategoryId == null ||
+        book.categoryId == selectedCategoryId;
 
-      return matchesSearch &&
-          matchesCategory &&
-          book.isAvailable;
-    }).toList();
-  }
+    return matchesSearch &&
+        matchesCategory &&
+        book.isAvailable;
+  }).toList();
+}
 
-  void _openBook(BookModel book) {
-    setState(() => _focusedBookId = book.id);
-    widget.onBookPressed(book);
-  }
-
-  BookModel? _focusedBook(List<BookModel> books) {
-    for (final book in books) {
-      if (book.id == _focusedBookId) return book;
-    }
-
-    return books.isEmpty ? null : books.first;
-  }
-
-  TextStyle _shelfHeading(BuildContext context) {
+  TextStyle sectionHeading_(BuildContext context) {
     final arabic = AppStrings.isArabic;
 
     return (Theme.of(context).textTheme.titleLarge ??
@@ -107,198 +106,227 @@ void _scrollToBooks() {
   @override
   Widget build(BuildContext context) =>
       KitabiTypography(builder: _buildWithKitabiTypography);
+Widget _buildWithKitabiTypography(BuildContext context) {
+  final books = filteredBooks;
 
-  Widget _buildWithKitabiTypography(BuildContext context) {
-    final books = filteredBooks;
-    final selectedBook = _focusedBook(books);
+  return Directionality(
+    textDirection: AppStrings.textDirection,
+    child: Scaffold(
+      backgroundColor: _cream,
 
-    return Directionality(
-      textDirection: AppStrings.textDirection,
-      child: Scaffold(
-        backgroundColor: _cream,
-        body: AnnotatedRegion<SystemUiOverlayStyle>(
-          value: SystemUiOverlayStyle.light.copyWith(
-            statusBarColor: Colors.transparent,
-          ),
-          child: ColoredBox(
-            color: AppColors.darkBurgundy,
-            child: SafeArea(
-              bottom: false,
-              child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [_cream, AppColors.background],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light.copyWith(
+          statusBarColor: Colors.transparent,
+        ),
+
+        child: ColoredBox(
+          color: AppColors.darkBurgundy,
+
+          child: SafeArea(
+            bottom: false,
+
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    _cream,
+                    AppColors.background,
+                  ],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
                 ),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final available =
-                        constraints.maxWidth - 36;
+              ),
 
-                    final capacity = (available / 52)
-                        .floor()
-                        .clamp(2, 6)
-                        .toInt();
+              child: RefreshIndicator(
+                color: AppColors.primary,
 
-                    final perShelf =
-                        books.length > 3 && books.length <= 6
-                            ? math.min(capacity, 3)
-                            : capacity;
+                onRefresh: widget.onRefreshCatalog,
 
-                    final shelfCount =
-                        (books.length + perShelf - 1) ~/
-                            perShelf;
+                child: CustomScrollView(
+                  physics:
+                      const AlwaysScrollableScrollPhysics(),
 
-                    return CustomScrollView(
-                      keyboardDismissBehavior:
-                          ScrollViewKeyboardDismissBehavior
-                              .onDrag,
-                      slivers: [
-                       SliverToBoxAdapter(
-                   child: buildHeader(),
-),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
 
-SliverToBoxAdapter(
-  child: AnimatedLibraryBanner(
-    onBrowse: _scrollToBooks,
-  ),
-),
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: buildHeader(),
+                    ),
 
-SliverToBoxAdapter(
-  child: buildCategories(),
-),
+                    SliverToBoxAdapter(
+                      child: AnimatedLibraryBanner(
+                        onBrowse: _scrollToBooks,
+                      ),
+                    ),
 
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            key: _booksKey,
-                            padding:
-                                const EdgeInsets.fromLTRB(
-                              18, 18, 18, 4,
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    AppStrings.availableBooks,
-                                    style:
-                                        _shelfHeading(context),
-                                  ),
-                                ),
-                                Text(
-                                  '${books.length}',
-                                  style: const TextStyle(
-                                    color:
-                                        AppColors.textSecondary,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                    SliverToBoxAdapter(
+                      child: buildCategories(),
+                    ),
+
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        key: _booksKey,
+
+                        padding: const EdgeInsets.fromLTRB(
+                          18, 12, 18, 8,
                         ),
 
-                        if (books.isEmpty)
-                          SliverFillRemaining(
-                            hasScrollBody: false,
-                            child: Center(
+                        child: Row(
+                          children: [
+                            Expanded(
                               child: Text(
-                                AppStrings.noBooksFound,
+                                AppStrings.availableBooks,
+                                style: sectionHeading_(context),
                               ),
                             ),
-                          )
-                        else
-                          SliverPadding(
-                            padding:
-                                const EdgeInsets.fromLTRB(
-                              18, 0, 18, 18,
-                            ),
-                            sliver: SliverList(
-                              delegate:
-                                  SliverChildBuilderDelegate(
-                                (context, index) {
-                                  final start =
-                                      index * perShelf;
 
-                                  final end = math.min(
-                                    start + perShelf,
-                                    books.length,
-                                  );
-
-                                  return Padding(
-                                    padding:
-                                        const EdgeInsets.only(
-                                      bottom: 16,
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment
-                                              .start,
-                                      children: [
-                                        if (index == 1) ...[
-                                          Text(
-                                            AppStrings.isArabic
-                                                ? 'المزيد من الكتب'
-                                                : 'More books',
-                                            style:
-                                                _shelfHeading(
-                                              context,
-                                            ),
-                                          ),
-                                          const SizedBox(
-                                            height: 5,
-                                          ),
-                                        ],
-                                        _Shelf(
-                                          books: books.sublist(
-                                            start,
-                                            end,
-                                          ),
-                                          perShelf: perShelf,
-                                          selectedId:
-                                              selectedBook?.id,
-                                          favoriteIds:
-                                              widget.favoriteBookIds,
-                                          onBookPressed:
-                                              _openBook,
-                                          onFavoritePressed:
-                                              (book) {
-                                            setState(() =>
-                                                _focusedBookId =
-                                                    book.id);
-
-                                            widget
-                                                .onFavoritePressed(
-                                              book,
-                                            );
-                                          },
-                                          onSelect: (book) {
-                                            setState(() =>
-                                                _focusedBookId =
-                                                    book.id);
-                                          },
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                },
-                                childCount: shelfCount,
+                            Text(
+                              '${books.length}',
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 13,
                               ),
                             ),
+
+                            IconButton(
+                              tooltip: AppStrings.isArabic
+                                  ? 'تحديث'
+                                  : 'Refresh',
+
+                              onPressed: widget.catalogLoading
+                                  ? null
+                                  : widget.onRefreshCatalog,
+
+                              icon: const Icon(
+                                Icons.refresh_rounded,
+                                color: AppColors.primary,
+                                size: 21,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    // ================= LOADING =================
+
+                    if (widget.catalogLoading)
+                      const SliverFillRemaining(
+                        hasScrollBody: false,
+
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: AppColors.primary,
                           ),
-                      ],
-                    );
-                  },
+                        ),
+                      )
+
+                    // ================= CONNECTION ERROR =================
+
+                    else if (widget.catalogFailed)
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+
+                        child: Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+
+                            children: [
+                              const Icon(
+                                Icons.cloud_off_outlined,
+                                color: AppColors.primary,
+                                size: 48,
+                              ),
+
+                              const SizedBox(height: 12),
+
+                              Text(
+                                AppStrings.isArabic
+                                    ? 'تعذر تحميل الكتب'
+                                    : 'Unable to load books',
+                              ),
+
+                              TextButton(
+                                onPressed:
+                                    widget.onRefreshCatalog,
+
+                                child: Text(
+                                  AppStrings.isArabic
+                                      ? 'إعادة المحاولة'
+                                      : 'Try again',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+
+                    // ================= EMPTY =================
+
+                    else if (books.isEmpty)
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+
+                        child: Center(
+                          child: Text(
+                            AppStrings.noBooksFound,
+                          ),
+                        ),
+                      )
+
+                    // ================= REAL BOOKS =================
+
+                    else
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(
+                          18, 0, 18, 24,
+                        ),
+
+                        sliver: SliverGrid(
+                          gridDelegate:
+                              const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 230,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 14,
+                            mainAxisExtent: 310,
+                          ),
+
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              final book = books[index];
+
+                              return BookCard(
+                                book: book,
+
+                                isFavorite: widget
+                                    .favoriteBookIds
+                                    .contains(book.id),
+
+                                onTap: () {
+                                  widget.onBookPressed(book);
+                                },
+
+                                onFavoritePressed: () {
+                                  widget.onFavoritePressed(book);
+                                },
+                              );
+                            },
+
+                            childCount: books.length,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),
           ),
         ),
       ),
-    );
-  }
-
+    ),
+  );
+}
   // ================= HEADER =================
 
   Widget buildHeader() {
@@ -499,8 +527,7 @@ SliverToBoxAdapter(
   // ================= CATEGORIES =================
 
   Widget buildCategories() {
-    final categories = MockData.categories;
-
+final categories = widget.categories;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -509,7 +536,7 @@ SliverToBoxAdapter(
               const EdgeInsets.symmetric(horizontal: 18),
           child: Text(
             AppStrings.category,
-            style: _shelfHeading(context).copyWith(
+            style: sectionHeading_(context).copyWith(
               fontStyle: FontStyle.normal,
               fontWeight: FontWeight.w700,
             ),
@@ -552,26 +579,38 @@ SliverToBoxAdapter(
   // Category icons
 
   IconData categoryIcon(int? categoryId) {
-    switch (categoryId) {
-      case null:
-        return Icons.grid_view_rounded;
+  if (categoryId == null) {
+    return Icons.grid_view_rounded;
+  }
 
-      case 1:
-        return Icons.menu_book_rounded;
+  for (final category in widget.categories) {
+    if (category.id != categoryId) continue;
 
-      case 2:
-        return Icons.science_outlined;
+    final name = category.nameEn.toLowerCase();
 
-      case 3:
-        return Icons.laptop_mac_rounded;
+    if (name.contains('novel') ||
+        name.contains('fiction') ||
+        name.contains('literature')) {
+      return Icons.menu_book_rounded;
+    }
 
-      case 4:
-        return Icons.psychology_outlined;
+    if (name.contains('science')) {
+      return Icons.science_outlined;
+    }
 
-      default:
-        return Icons.auto_stories_outlined;
+    if (name.contains('programming') ||
+        name.contains('technology')) {
+      return Icons.laptop_mac_rounded;
+    }
+
+    if (name.contains('self') ||
+        name.contains('development')) {
+      return Icons.psychology_outlined;
     }
   }
+
+  return Icons.auto_stories_outlined;
+}
 
   // Category square design
 
@@ -594,7 +633,7 @@ SliverToBoxAdapter(
             onTap: () {
               setState(() {
                 selectedCategoryId = categoryId;
-                _focusedBookId = null;
+                
               });
             },
             child: Column(
@@ -716,305 +755,3 @@ SliverToBoxAdapter(
   }
 }
 
-// ================= BOOK SHELF =================
-
-class _Shelf extends StatelessWidget {
-  const _Shelf({
-    required this.books,
-    required this.perShelf,
-    required this.selectedId,
-    required this.favoriteIds,
-    required this.onBookPressed,
-    required this.onFavoritePressed,
-    required this.onSelect,
-  });
-
-  final List<BookModel> books;
-  final int perShelf;
-  final int? selectedId;
-  final Set<int> favoriteIds;
-  final ValueChanged<BookModel> onBookPressed;
-  final ValueChanged<BookModel> onFavoritePressed;
-  final ValueChanged<BookModel> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-
-        final slotWidth =
-            math.min(74.0, (width - 8) / perShelf);
-
-        return Column(
-          children: [
-            SizedBox(
-              height: 166,
-              child: Row(
-                crossAxisAlignment:
-                    CrossAxisAlignment.end,
-                mainAxisAlignment:
-                    MainAxisAlignment.start,
-                children: [
-                  const SizedBox(width: 5),
-
-                  for (var i = 0; i < books.length; i++)
-                    SizedBox(
-                      width: slotWidth,
-                      child: _BookSpine(
-                        book: books[i],
-                        position: i,
-                        selected:
-                            selectedId == books[i].id,
-                        favorite: favoriteIds.contains(
-                          books[i].id,
-                        ),
-                        onOpen: () =>
-                            onBookPressed(books[i]),
-                        onFavorite: () =>
-                            onFavoritePressed(books[i]),
-                        onSelect: () =>
-                            onSelect(books[i]),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-
-            // Wooden shelf
-
-            Container(
-              width: double.infinity,
-              height: 11,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [
-                    Color(0xFFC09370),
-                    Color(0xFF9B6A48),
-                  ],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-                borderRadius: BorderRadius.circular(1.5),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF6F4934)
-                        .withAlpha(45),
-                    offset: const Offset(0, 3),
-                    blurRadius: 5,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-// ================= BOOK SPINES =================
-
-class _BookSpine extends StatelessWidget {
-  const _BookSpine({
-    required this.book,
-    required this.position,
-    required this.selected,
-    required this.favorite,
-    required this.onOpen,
-    required this.onFavorite,
-    required this.onSelect,
-  });
-
-  final BookModel book;
-  final int position;
-  final bool selected;
-  final bool favorite;
-  final VoidCallback onOpen;
-  final VoidCallback onFavorite;
-  final VoidCallback onSelect;
-
-  static const _bindings = <Color>[
-    Color(0xFF7B2836),
-    Color(0xFF24334D),
-    Color(0xFFC3A12E),
-    Color(0xFF355C51),
-    Color(0xFFE9D8BB),
-    Color(0xFF963C3D),
-  ];
-
-  static const _heights = <double>[
-    146,
-    164,
-    137,
-    155,
-    130,
-    143,
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final color =
-        _bindings[(book.id - 1).abs() % _bindings.length];
-
-    final height =
-        _heights[position % _heights.length];
-
-    final ink = color.computeLuminance() > .35
-        ? AppColors.darkBurgundy
-        : _cream;
-
-    final lean =
-        position == 4 || position == 2 ? -.06 : 0.0;
-
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: Transform.rotate(
-        angle: lean,
-        alignment: Alignment.bottomCenter,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final fraction = [
-              0.88,
-              0.95,
-              0.75,
-              0.87,
-              0.74,
-              0.86,
-            ][position % 6];
-
-            final width = math.min(
-              66.0,
-              constraints.maxWidth * fraction,
-            );
-
-            return Semantics(
-              button: true,
-              selected: selected,
-              label: '${book.name}, ${book.author}',
-              child: Container(
-                width: width,
-                height: height,
-                decoration: BoxDecoration(
-                  borderRadius:
-                      const BorderRadius.vertical(
-                    top: Radius.circular(2.5),
-                  ),
-                  color: color,
-                  gradient: LinearGradient(
-                    colors: [
-                      Color.lerp(
-                        color,
-                        Colors.black,
-                        .16,
-                      )!,
-                      color,
-                      Color.lerp(
-                        color,
-                        Colors.white,
-                        .1,
-                      )!,
-                    ],
-                    stops: const [0, .19, 1],
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.darkBurgundy
-                          .withAlpha(40),
-                      blurRadius: 2,
-                      offset: const Offset(2, 1),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    const SizedBox(height: 5),
-
-                    Container(
-                      height: 2,
-                      color: _goldTrim,
-                    ),
-
-                    const SizedBox(height: 2),
-
-                    Container(
-                      height: 1,
-                      color: _goldTrim.withAlpha(170),
-                    ),
-
-                    Expanded(
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: onOpen,
-                          onLongPress: onSelect,
-                          child: Center(
-                            child: Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(
-                                vertical: 4,
-                              ),
-                              child: RotatedBox(
-                                quarterTurns: 1,
-                                child: Text(
-                                  book.name,
-                                  maxLines: 1,
-                                  overflow:
-                                      TextOverflow.ellipsis,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: ink,
-                                    fontFamily:
-                                        KitabiTypography
-                                            .headingFamily,
-                                    fontFamilyFallback:
-                                        KitabiTypography
-                                            .headingFallback,
-                                    fontSize: 12,
-                                    fontWeight:
-                                        FontWeight.w600,
-                                    height: 1.1,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    SizedBox(
-                      height: 36,
-                      width: double.infinity,
-                      child: IconButton(
-                        tooltip: AppStrings.favorites,
-                        padding: EdgeInsets.zero,
-                        visualDensity:
-                            VisualDensity.compact,
-                        onPressed: onFavorite,
-                        icon: Icon(
-                          favorite
-                              ? Icons.favorite
-                              : Icons.favorite_border,
-                          color: ink,
-                          size: 15,
-                        ),
-                      ),
-                    ),
-
-                    Container(
-                      height: 1,
-                      color: _goldTrim.withAlpha(160),
-                    ),
-
-                    const SizedBox(height: 3),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
