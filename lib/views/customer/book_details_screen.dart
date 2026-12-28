@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_strings.dart';
 import '../../core/theme/kitabi_typography.dart';
 import '../../models/book_model.dart';
+import '../widgets/book_cover.dart';
 
 const _cream = Color(0xFFF8EBD9);
 
@@ -604,18 +605,11 @@ class _BookDisplay extends StatelessWidget {
                         fit: StackFit.expand,
 
                         children: [
-                          if (book.image != null)
-                            Image.asset(
-                              book.image!,
-
-                              fit: BoxFit.contain,
-
-                              errorBuilder: (_, __, ___) =>
-                                  _fallbackCover(),
-                            )
-                          else
-                            _fallbackCover(),
-
+                         BookCover(
+                         book: book,
+                         fit: BoxFit.contain,
+                        
+                           ),
                           // Spine shadow
 
                           Align(
