@@ -40,6 +40,15 @@ class BorrowRequestTest extends TestCase
         $this->assertSame(1, BorrowRequest::count());
     }
 
+    public function test_due_date_is_returned_as_it_was_sent(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->borrow(Book::factory()->create(), 1)
+            ->assertCreated()
+            ->assertJsonPath('data.items.0.due_date', now()->addWeek()->toDateString());
+    }
+
     public function test_quantity_decreases_when_owner_sends_the_request(): void
     {
         $borrower = User::factory()->create();

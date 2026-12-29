@@ -57,6 +57,46 @@ class BookTest extends TestCase
         Storage::disk('public')->assertExists(Book::latest('id')->first()->image);
     }
 
+    public function test_books_can_be_searched_by_author(): void
+    {
+        Book::factory()->create(['name' => 'Clean Code', 'author' => 'Robert Martin']);
+        Book::factory()->create(['name' => 'Dune', 'author' => 'Frank Herbert']);
+
+        $this->getJson('/api/books?search=martin')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Clean Code');
+    }
+
+    public function test_book_numbers_must_be_reasonable(): void
+    {
+        Sanctum::actingAs(User::factory()->owner()->create());
+        $book = Book::factory()->create();
+        $tooBig = ['price' => 99999999999, 'quantity' => 99999999999, 'pages' => 99999999999];
+
+        $this->postJson('/api/books', $tooBig)->assertJsonValidationErrors(['price', 'quantity', 'pages']);
+        $this->patchJson("/api/books/{$book->id}", $tooBig)->assertJsonValidationErrors(['price', 'quantity', 'pages']);
+
+        $this->postJson('/api/books', ['price' => 0])->assertJsonValidationErrors('price');
+        $this->patchJson("/api/books/{$book->id}", ['price' => 0])->assertJsonValidationErrors('price');
+    }
+
+    public function test_quantity_cannot_go_below_the_reserved_copies(): void
+    {
+        Sanctum::actingAs(User::factory()->owner()->create());
+        $book = Book::factory()->create(['quantity' => 5]);
+        $book->increment('reserved_quantity', 2);
+
+        $this->getJson("/api/books/{$book->id}")
+            ->assertJsonPath('data.quantity', 5)
+            ->assertJsonPath('data.available_quantity', 3);
+
+        $this->patchJson("/api/books/{$book->id}", ['quantity' => 1])->assertJsonValidationErrors('quantity');
+        $this->patchJson("/api/books/{$book->id}", ['quantity' => 2])
+            ->assertOk()
+            ->assertJsonPath('data.available_quantity', 0);
+    }
+
     public function test_only_the_owner_can_manage_books_and_categories(): void
     {
         $book = Book::factory()->create(['price' => 10]);

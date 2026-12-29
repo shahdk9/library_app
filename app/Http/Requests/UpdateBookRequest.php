@@ -25,11 +25,11 @@ class UpdateBookRequest extends FormRequest
     return [
         'name'        => 'sometimes|required|string|max:255',
         'author'      => 'sometimes|required|string|max:255',
-        'pages'       => 'sometimes|nullable|integer|min:1',
-        'description_ar' => 'sometimes|nullable|string',
-        'description_en' => 'sometimes|nullable|string',
-        'price'       => 'sometimes|required|numeric|min:0',
-        'quantity'    => 'sometimes|required|integer|min:0',
+        'pages'       => 'sometimes|nullable|integer|min:1|max:100000',
+        'description_ar' => 'sometimes|nullable|string|max:5000',
+        'description_en' => 'sometimes|nullable|string|max:5000',
+        'price'       => 'sometimes|required|numeric|min:0.01|max:99999999.99',
+        'quantity'    => 'sometimes|required|integer|max:1000000|min:'.$this->route('book')->reserved_quantity,
         'category_id' => 'sometimes|required|exists:categories,id',
         'image' => 'sometimes|image|mimes:jpg,jpeg,png,webp|max:2048',
     ];

@@ -7,6 +7,7 @@ use App\Models\BorrowRequest;
 use App\Models\BorrowRequestItem;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -76,6 +77,17 @@ class ReportTest extends TestCase
             ->assertJsonPath('data.by_status', ['preparing' => 1, 'sent' => 2, 'received' => 1, 'cancelled' => 1])
             ->assertJsonPath('data.paid_requests', 3)
             ->assertJsonPath('data.paid_amount', 27.5);
+    }
+
+    public function test_order_after_midnight_is_counted_in_the_new_day(): void
+    {
+        $this->travelTo(Carbon::parse('2027-01-01 01:30', 'Asia/Damascus'));
+        $this->borrow(Book::factory()->create(), 1, now()->toDateTimeString(), 'sent');
+        Sanctum::actingAs(User::factory()->owner()->create());
+
+        $this->getJson('/api/reports/borrow-requests?from=2027-01-01&to=2027-01-01')
+            ->assertOk()
+            ->assertJsonPath('data.total_requests', 1);
     }
 
     public function test_empty_period_returns_zeros(): void

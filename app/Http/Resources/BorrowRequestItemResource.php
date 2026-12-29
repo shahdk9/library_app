@@ -20,7 +20,7 @@ class BorrowRequestItemResource extends JsonResource
             'returned_quantity' => $this->returned_quantity,
             'remaining_quantity' => $this->quantity - $this->returned_quantity,
             'unit_price' => $this->unit_price,
-            'due_date' => $this->due_date,
+            'due_date' => $this->due_date->format('Y-m-d'),
             'returned_at' => $this->returned_at,
 
             'book' => new BookResource($this->whenLoaded('book')),

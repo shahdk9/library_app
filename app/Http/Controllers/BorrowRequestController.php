@@ -241,10 +241,10 @@ class BorrowRequestController extends Controller
                 ]);
             }
 
-            if ($payments->contains('status', 'pending')) {
-                throw ValidationException::withMessages([
-                    'payment' => 'There is already a pending payment attempt.',
-                ]);
+            $pendingPayment = $payments->firstWhere('status', 'pending');
+
+            if ($pendingPayment) {
+                return $pendingPayment;
             }
 
             $borrowRequest->load('items');
@@ -270,7 +270,7 @@ class BorrowRequestController extends Controller
         return response()->json([
             'message' => 'Payment attempt created successfully.',
             'payment' => $payment,
-        ], 201);
+        ], $payment->wasRecentlyCreated ? 201 : 200);
     }
 
     public function completePayment(

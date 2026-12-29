@@ -23,6 +23,7 @@ class BookResource extends JsonResource
         'description_en' => $this->description_en,
         'price'       => $this->price,
         'quantity'    => $this->quantity,
+        'available_quantity' => $this->quantity - $this->reserved_quantity,
 
         'category'    => [
             'id'      => $this->category->id,
