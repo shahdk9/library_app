@@ -178,6 +178,10 @@ class BorrowRequestController extends Controller
 
         $borrowRequest->load('items.book.category');
 
+        if ($request->user()->role === 'owner') {
+            $borrowRequest->load('user:id,name,mobile');
+        }
+
         return new BorrowRequestResource($borrowRequest);
     }
 

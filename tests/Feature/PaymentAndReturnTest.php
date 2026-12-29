@@ -50,6 +50,25 @@ class PaymentAndReturnTest extends TestCase
         $this->getJson($url)->assertJsonPath('data.payment_status', 'paid');
     }
 
+    public function test_paid_books_are_reserved_and_the_request_cannot_be_cancelled(): void
+    {
+        $book = Book::factory()->create(['quantity' => 2]);
+        $urls = [];
+
+        foreach (User::factory()->count(2)->create() as $user) {
+            Sanctum::actingAs($user);
+            $urls[] = '/api/borrow-requests/'.$this->borrow($book, 2)['id'];
+        }
+
+        $this->pay($urls[1], '4242424242424242')->assertJsonPath('result', 'successful');
+        $this->assertSame(2, $book->fresh()->reserved_quantity);
+        $this->patchJson("{$urls[1]}/status", ['status' => 'cancelled'])->assertForbidden();
+
+        Sanctum::actingAs(User::first());
+        $this->pay($urls[0], '4242424242424242')->assertJsonPath('result', 'out_of_stock');
+        $this->getJson($urls[0])->assertJsonPath('data.payment_status', 'unpaid');
+    }
+
     public function test_user_cannot_complete_a_payment_of_another_user(): void
     {
         Sanctum::actingAs(User::factory()->create());

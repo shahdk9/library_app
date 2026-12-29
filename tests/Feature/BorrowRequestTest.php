@@ -50,15 +50,34 @@ class BorrowRequestTest extends TestCase
         $this->patchJson("/api/borrow-requests/{$id}/status", ['status' => 'sent'])->assertForbidden();
 
         BorrowRequest::find($id)->update(['payment_status' => 'paid']);
+        $book->increment('reserved_quantity', 2);
 
         Sanctum::actingAs(User::factory()->owner()->create());
         $this->patchJson("/api/borrow-requests/{$id}/status", ['status' => 'sent'])
             ->assertOk()
             ->assertJsonPath('data.status', 'sent');
         $this->assertSame(1, $book->fresh()->quantity);
+        $this->assertSame(0, $book->fresh()->reserved_quantity);
 
         Sanctum::actingAs($borrower);
         $this->patchJson("/api/borrow-requests/{$id}/receive")->assertOk()->assertJsonPath('data.status', 'received');
+    }
+
+    public function test_owner_sees_the_borrower_in_every_response(): void
+    {
+        $borrower = User::factory()->create();
+        $user = ['id' => $borrower->id, 'name' => $borrower->name, 'mobile' => $borrower->mobile];
+
+        Sanctum::actingAs($borrower);
+        $id = $this->borrow(Book::factory()->create(), 1)->json('data.id');
+        $this->getJson("/api/borrow-requests/{$id}")->assertOk()->assertJsonMissingPath('data.user');
+
+        Sanctum::actingAs(User::factory()->owner()->create());
+        $this->getJson('/api/borrow-requests')->assertOk()->assertJsonPath('data.0.user', $user);
+        $this->getJson("/api/borrow-requests/{$id}")->assertOk()->assertJsonPath('data.user', $user);
+        $this->patchJson("/api/borrow-requests/{$id}/status", ['status' => 'cancelled'])
+            ->assertOk()
+            ->assertJsonPath('data.user', $user);
     }
 
     public function test_borrower_sees_only_their_requests_and_owner_sees_all(): void
