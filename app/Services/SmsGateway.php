@@ -12,18 +12,16 @@ class SmsGateway
     {
         $key = config('services.textbee.key');
 
-        if (! $key && app()->environment('local')) {
-            Log::info("Password reset code for {$mobile}: {$code}");
-
-            return true;
+        if (! $key) {
+            return false;
         }
 
         try {
             $response = Http::withHeaders(['x-api-key' => $key])
-                ->timeout(15)
+                ->timeout(10)
                 ->post('https://api.textbee.dev/api/v1/gateway/send-sms', [
                     'recipients' => ['+963'.substr($mobile, 1)],
-                    'message' => "Library app: your password reset code is {$code}. It expires in 5 minutes.",
+                    'message' => "Kitabi: {$code}",
                 ]);
         } catch (ConnectionException $exception) {
             Log::error('textbee is unreachable.', ['error' => $exception->getMessage()]);

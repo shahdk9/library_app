@@ -39,4 +39,8 @@ return [
         'key' => env('TEXTBEE_API_KEY'),
     ],
 
+    'telegram' => [
+        'token' => env('TELEGRAM_BOT_TOKEN'),
+    ],
+
 ];

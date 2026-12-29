@@ -16,22 +16,29 @@ class PasswordResetTest extends TestCase
 
     private bool $smsWorks = true;
 
+    private bool $telegramWorks = true;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        config(['services.textbee.key' => 'test-key']);
+        config(['services.textbee.key' => 'test-key', 'services.telegram.token' => 'test-token']);
         Http::preventStrayRequests();
-        Http::fake(fn () => Http::response([], $this->smsWorks ? 200 : 401));
+        Http::fake([
+            'api.textbee.dev/*' => fn () => Http::response([], $this->smsWorks ? 200 : 401),
+            'api.telegram.org/*' => fn () => Http::response(['ok' => $this->telegramWorks]),
+        ]);
 
-        $this->user = User::factory()->create(['mobile' => '0911111111']);
+        $this->user = User::factory()->create(['mobile' => '0911111111', 'telegram_chat_id' => 555]);
     }
 
     private function askForCode(): string
     {
         $this->postJson('/api/forgot-password', ['mobile' => '0911111111'])->assertOk();
 
-        preg_match('/\d{6}/', Http::recorded()->last()[0]['message'], $matches);
+        $request = Http::recorded()->last()[0];
+
+        preg_match('/\d{6}/', $request['text'] ?? $request['message'], $matches);
 
         return $matches[0];
     }
@@ -51,8 +58,13 @@ class PasswordResetTest extends TestCase
         $this->user->createToken('old phone');
         $code = $this->askForCode();
 
-        Http::assertSent(fn ($request) => $request['recipients'] === ['+963911111111']
+        Http::assertSent(fn ($request) => $request->url() === 'https://api.textbee.dev/api/v1/gateway/send-sms'
+            && $request['recipients'] === ['+963911111111']
+            && str_contains($request['message'], $code)
             && $request->hasHeader('x-api-key', 'test-key'));
+        Http::assertSent(fn ($request) => $request->url() === 'https://api.telegram.org/bottest-token/sendMessage'
+            && $request['chat_id'] === 555
+            && str_contains($request['text'], $code));
         $this->assertDatabaseMissing('password_reset_codes', ['code' => $code]);
 
         $this->resetWith($code)->assertOk();
@@ -98,9 +110,42 @@ class PasswordResetTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_error_when_the_sms_cannot_be_sent(): void
+    public function test_one_working_channel_is_enough(): void
     {
         $this->smsWorks = false;
+
+        $this->resetWith($this->askForCode())->assertOk();
+    }
+
+    public function test_sms_alone_is_enough(): void
+    {
+        $this->telegramWorks = false;
+
+        $this->resetWith($this->askForCode())->assertOk();
+    }
+
+    public function test_channel_without_a_key_is_skipped(): void
+    {
+        config(['services.textbee.key' => null]);
+
+        $this->resetWith($this->askForCode())->assertOk();
+
+        Http::assertSentCount(1);
+    }
+
+    public function test_only_sms_is_used_when_telegram_is_not_linked(): void
+    {
+        $this->user->forceFill(['telegram_chat_id' => null])->save();
+
+        $this->resetWith($this->askForCode())->assertOk();
+
+        Http::assertSentCount(1);
+    }
+
+    public function test_error_when_no_channel_works(): void
+    {
+        $this->smsWorks = false;
+        $this->telegramWorks = false;
 
         $this->postJson('/api/forgot-password', ['mobile' => '0911111111'])->assertStatus(503);
         $this->assertDatabaseEmpty('password_reset_codes');

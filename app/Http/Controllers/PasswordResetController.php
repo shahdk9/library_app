@@ -6,7 +6,7 @@ use App\Http\Requests\ForgotPasswordRequest;
 use App\Http\Requests\ResetPasswordRequest;
 use App\Models\PasswordResetCode;
 use App\Models\User;
-use App\Services\SmsGateway;
+use App\Services\CodeSender;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 class PasswordResetController extends Controller
 {
-    public function sendCode(ForgotPasswordRequest $request, SmsGateway $sms)
+    public function sendCode(ForgotPasswordRequest $request, CodeSender $codeSender)
     {
         $mobile = $request->validated('mobile');
 
@@ -32,7 +32,7 @@ class PasswordResetController extends Controller
                 ['code' => $code, 'attempts' => 0, 'expires_at' => now()->addMinutes(5)]
             );
 
-            if (! $sms->sendCode($mobile, $code)) {
+            if (! $codeSender->send($mobile, $code)) {
                 $resetCode->delete();
 
                 return response()->json([
@@ -42,7 +42,7 @@ class PasswordResetController extends Controller
         }
 
         return response()->json([
-            'message' => 'If this number is registered, a code was sent to it by SMS.',
+            'message' => 'If this number is registered, a code was sent to it by SMS and Telegram.',
         ]);
     }
 
