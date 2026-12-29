@@ -37,7 +37,7 @@ class _BooksState extends State<BooksScreen> {
     );
   }
 
-  // ================= ERROR HANDLING =================
+ 
 
   String _errorMessage(DioException error) {
     switch (error.response?.statusCode) {
@@ -73,7 +73,7 @@ class _BooksState extends State<BooksScreen> {
     }
   }
 
-  // ================= API OPERATION =================
+  
 
   Future<void> _perform(
     Future<void> Function() action,
@@ -124,7 +124,7 @@ class _BooksState extends State<BooksScreen> {
     }
   }
 
-  // ================= REFRESH =================
+  
 
   Future<void> _refresh() async {
     await _perform(
@@ -133,7 +133,7 @@ class _BooksState extends State<BooksScreen> {
     );
   }
 
-  // ================= FORM FIELD =================
+  
 
   Widget _field({
     required String label,
@@ -173,7 +173,7 @@ class _BooksState extends State<BooksScreen> {
     );
   }
 
-  // ================= ADD / EDIT BOOK =================
+  
 
   Future<void> _edit([BookModel? book]) async {
     if (_busy) return;
@@ -651,7 +651,7 @@ class _BooksState extends State<BooksScreen> {
     }
   }
 
-  // ================= DELETE =================
+  
 
   Future<void> _delete(BookModel book) async {
     if (_busy) return;
@@ -673,7 +673,7 @@ class _BooksState extends State<BooksScreen> {
     );
   }
 
-  // ================= BOOK CARD =================
+  
 
   Widget _bookCard(BookModel book) {
     return Card(
@@ -833,7 +833,7 @@ class _BooksState extends State<BooksScreen> {
     );
   }
 
-  // ================= SCREEN =================
+ 
 
   @override
   Widget build(BuildContext context) {

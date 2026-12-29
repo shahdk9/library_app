@@ -12,14 +12,12 @@ class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
 
   @override
-  State<WelcomeScreen> createState() =>
-      _WelcomeScreenState();
+  State<WelcomeScreen> createState() => _WelcomeScreenState();
 }
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
   bool _opening = false;
 
-  // الانتقال إلى واجهة اختيار الدخول
   void _continue() {
     if (_opening) return;
 
@@ -27,10 +25,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       _opening = true;
     });
 
-    final duration =
-        MediaQuery.of(context).disableAnimations
-            ? Duration.zero
-            : const Duration(milliseconds: 450);
+    final duration = MediaQuery.of(context).disableAnimations
+        ? Duration.zero
+        : const Duration(milliseconds: 450);
 
     Navigator.pushReplacement(
       context,
@@ -38,26 +35,13 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         transitionDuration: duration,
         reverseTransitionDuration: duration,
 
-        pageBuilder: (
-          context,
-          animation,
-          secondaryAnimation,
-        ) {
+        pageBuilder: (context, animation, secondaryAnimation) {
           return const AuthChoiceScreen();
         },
 
-        transitionsBuilder: (
-          context,
-          animation,
-          secondaryAnimation,
-          child,
-        ) {
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(
-            opacity: animation.drive(
-              CurveTween(
-                curve: Curves.easeInOut,
-              ),
-            ),
+            opacity: animation.drive(CurveTween(curve: Curves.easeInOut)),
             child: child,
           );
         },
@@ -66,11 +50,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   }
 
   @override
-Widget build(BuildContext context) {
-  return KitabiTypography(
-    builder: _buildWelcome,
-  );
-}
+  Widget build(BuildContext context) {
+    return KitabiTypography(builder: _buildWelcome);
+  }
 
   Widget _buildWelcome(BuildContext context) {
     final arabic = AppStrings.isArabic;
@@ -101,96 +83,61 @@ Widget build(BuildContext context) {
               builder: (context, constraints) {
                 return Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: 480,
-                    ),
+                    constraints: const BoxConstraints(maxWidth: 480),
 
                     child: SingleChildScrollView(
-                      padding:
-                          const EdgeInsets.fromLTRB(
-                        24,
-                        14,
-                        24,
-                        22,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(24, 14, 24, 22),
 
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
-                          minHeight:
-                              (constraints.maxHeight - 36)
-                                  .clamp(
-                                    0.0,
-                                    double.infinity,
-                                  )
-                                  .toDouble(),
+                          minHeight: (constraints.maxHeight - 36)
+                              .clamp(0.0, double.infinity)
+                              .toDouble(),
                         ),
 
                         child: Column(
-                          mainAxisAlignment:
-                              MainAxisAlignment.center,
+                          mainAxisAlignment: MainAxisAlignment.center,
 
                           children: [
-                            // ================= SKIP =================
-
                             Align(
-                              alignment:
-                                  AlignmentDirectional.centerEnd,
+                              alignment: AlignmentDirectional.centerEnd,
 
                               child: TextButton(
-                                onPressed:
-                                    _opening ? null : _continue,
+                                onPressed: _opening ? null : _continue,
 
                                 style: TextButton.styleFrom(
-                                  foregroundColor:
-                                      AppColors.textOnDark,
+                                  foregroundColor: AppColors.textOnDark,
                                 ),
 
-                                child: Text(
-                                  AppStrings.skipIntro,
-                                ),
+                                child: Text(AppStrings.skipIntro),
                               ),
                             ),
-
-                            // ================= APP NAME =================
 
                             Text(
                               AppStrings.appName,
 
                               textAlign: TextAlign.center,
 
-                              style: theme.textTheme.titleLarge
-                                  ?.copyWith(
-                                    fontSize: 34,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontSize: 34,
                                 color: AppColors.textOnDark,
 
                                 fontWeight: FontWeight.w700,
 
-                                letterSpacing:
-                                    arabic ? 0 : 1.8,
+                                letterSpacing: arabic ? 0 : 1.8,
                               ),
                             ),
 
                             const SizedBox(height: 8),
 
-                            // ================= CAT SCENE =================
-
                             const AnimatedLibraryScene(),
 
-                            // ================= MOTTO =================
-
                             TweenAnimationBuilder<double>(
-                              tween: Tween(
-                                begin: 0.0,
-                                end: 1.0,
-                              ),
+                              tween: Tween(begin: 0.0, end: 1.0),
 
-                              duration:
-                                  MediaQuery.of(context)
-                                          .disableAnimations
-                                      ? Duration.zero
-                                      : const Duration(
-                                          milliseconds: 1900,
-                                        ),
+                              duration: MediaQuery.of(context).disableAnimations
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 1900),
 
                               curve: const Interval(
                                 .55,
@@ -198,103 +145,83 @@ Widget build(BuildContext context) {
                                 curve: Curves.easeOut,
                               ),
 
-                              builder: (
-                                context,
-                                value,
-                                child,
-                              ) {
+                              builder: (context, value, child) {
                                 return Opacity(
                                   opacity: value,
 
                                   child: Transform.translate(
-                                    offset: Offset(
-                                      0,
-                                      6 * (1 - value),
-                                    ),
+                                    offset: Offset(0, 6 * (1 - value)),
 
                                     child: child,
                                   ),
                                 );
                               },
 
-                             child: Text(
-                                       arabic
+                              child: Text(
+                                arabic
                                     ? 'تفضّل، هنا دفء الحكايات.'
-                                 : "Come in,\nit's warm here.",
+                                    : "Come in,\nit's warm here.",
 
-                               textDirection: AppStrings.textDirection,
-                            textAlign: TextAlign.center,
+                                textDirection: AppStrings.textDirection,
+                                textAlign: TextAlign.center,
 
-                            style: TextStyle(
-                            fontFamily: KitabiTypography.headingFamily,
-                           fontStyle: arabic
-                           ? FontStyle.normal
-                          : FontStyle.italic,
-                           fontSize: 30,
-                           height: 1.2,
-                           color: AppColors.textOnDark,
-  ),
-),
+                                style: TextStyle(
+                                  fontFamily: KitabiTypography.headingFamily,
+                                  fontStyle: arabic
+                                      ? FontStyle.normal
+                                      : FontStyle.italic,
+                                  fontSize: 30,
+                                  height: 1.2,
+                                  color: AppColors.textOnDark,
+                                ),
+                              ),
                             ),
 
                             const SizedBox(height: 18),
 
-                          const SizedBox(height: 30),
-
-                            // ================= WELCOME SUBTITLE =================
+                            const SizedBox(height: 30),
 
                             Text(
                               AppStrings.welcomeSubtitle,
 
                               textAlign: TextAlign.center,
 
-                              style: theme.textTheme.bodyMedium
-                                  ?.copyWith(
-                                color: AppColors.textOnDark
-                                    .withAlpha(215),
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: AppColors.textOnDark.withAlpha(215),
                               ),
                             ),
 
                             const SizedBox(height: 32),
-
-                            // ================= STEP INSIDE =================
 
                             SizedBox(
                               width: double.infinity,
 
                               child: ElevatedButton(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor:
-                                      const Color(0xFFF8EBD9),
+                                  backgroundColor: const Color(0xFFF8EBD9),
 
-                                  foregroundColor:
-                                      AppColors.darkBurgundy,
+                                  foregroundColor: AppColors.darkBurgundy,
 
-                                  minimumSize:
-                                      const Size.fromHeight(54),
+                                  minimumSize: const Size.fromHeight(54),
 
                                   elevation: 0,
 
                                   shape: RoundedRectangleBorder(
-                                    borderRadius:
-                                        BorderRadius.circular(28),
+                                    borderRadius: BorderRadius.circular(28),
                                   ),
                                 ),
 
-                                onPressed:
-                                    _opening ? null : _continue,
+                                onPressed: _opening ? null : _continue,
 
                                 child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.center,
+                                  mainAxisAlignment: MainAxisAlignment.center,
 
                                   children: [
                                     Text(
                                       AppStrings.stepInside,
 
                                       style: const TextStyle(
-                                        fontWeight:
-                                            FontWeight.w700,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                     ),
 

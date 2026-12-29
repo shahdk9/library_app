@@ -7,7 +7,7 @@ class FavoriteService {
 
   FavoriteService(this._apiService);
 
-  // Get favorites
+  
 
   Future<List<BookModel>> getFavorites() async {
     final response =
@@ -32,7 +32,7 @@ class FavoriteService {
     }).toList();
   }
 
-  // Add favorite
+  
 
   Future<void> addFavorite(int bookId) async {
     await _apiService.dio.post(
@@ -40,7 +40,7 @@ class FavoriteService {
     );
   }
 
-  // Remove favorite
+  
 
   Future<void> removeFavorite(int bookId) async {
     await _apiService.dio.delete(

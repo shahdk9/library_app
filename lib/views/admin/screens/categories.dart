@@ -33,7 +33,7 @@ class _CategoriesScreenState
     );
   }
 
-  // ================= ERROR HANDLING =================
+  
 
   String _errorMessage(DioException error) {
     switch (error.response?.statusCode) {
@@ -69,7 +69,7 @@ class _CategoriesScreenState
     }
   }
 
-  // ================= EXECUTE API OPERATION =================
+  
 
   Future<void> _perform(
     Future<void> Function() action,
@@ -120,7 +120,7 @@ class _CategoriesScreenState
     }
   }
 
-  // ================= REFRESH =================
+  
 
   Future<void> _refresh() async {
     if (_busy) return;
@@ -146,7 +146,7 @@ class _CategoriesScreenState
     }
   }
 
-  // ================= ADD / EDIT DIALOG =================
+  
 
   Future<void> _edit([CategoryModel? category]) async {
     if (_busy) return;
@@ -345,7 +345,7 @@ class _CategoriesScreenState
     }
   }
 
-  // ================= DELETE CATEGORY =================
+  
 
   Future<void> _delete(CategoryModel category) async {
     if (_busy) return;
@@ -382,7 +382,7 @@ class _CategoriesScreenState
     );
   }
 
-  // ================= CATEGORY CARD =================
+  
 
   Widget _categoryCard(CategoryModel category) {
     final books = store.books
@@ -566,7 +566,7 @@ class _CategoriesScreenState
     );
   }
 
-  // ================= MAIN SCREEN =================
+  
 
   @override
   Widget build(BuildContext context) {

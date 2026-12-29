@@ -1,24 +1,16 @@
 import 'order_item_model.dart';
 
-enum OrderStatus {
-  preparing,
-  sent,
-  received,
-  cancelled,
-}
+enum OrderStatus { preparing, sent, received, cancelled }
 
-enum PaymentStatus {
-  unpaid,
-  paid,
-}
+enum PaymentStatus { unpaid, paid }
 
-enum PaymentMethod {
-  card,
-}
+enum PaymentMethod { card }
 
 class OrderModel {
   final int? id;
   final int? userId;
+  final String? userName;
+  final String? userMobile;
   final List<OrderItemModel> items;
   final DateTime orderDate;
   final String location;
@@ -29,6 +21,8 @@ class OrderModel {
   const OrderModel({
     this.id,
     this.userId,
+    this.userName,
+    this.userMobile,
     required this.items,
     required this.orderDate,
     required this.location,
@@ -38,49 +32,34 @@ class OrderModel {
   });
 
   double get totalPrice {
-    return items.fold<double>(
-      0.0,
-      (sum, item) => sum + item.totalPrice,
-    );
+    return items.fold<double>(0.0, (sum, item) => sum + item.totalPrice);
   }
 
   int get totalQuantity {
-    return items.fold<int>(
-      0,
-      (sum, item) => sum + item.quantity,
-    );
+    return items.fold<int>(0, (sum, item) => sum + item.quantity);
   }
 
-  bool get canConfirmReceipt =>
-      status == OrderStatus.sent;
+  bool get canConfirmReceipt => status == OrderStatus.sent;
 
   bool get canBeSent =>
-      status == OrderStatus.preparing &&
-      paymentStatus == PaymentStatus.paid;
+      status == OrderStatus.preparing && paymentStatus == PaymentStatus.paid;
 
-  factory OrderModel.fromJson(
-    Map<String, dynamic> json,
-  ) {
+  factory OrderModel.fromJson(Map<String, dynamic> json) {
+    final user = json['user'] as Map<String, dynamic>?;
     return OrderModel(
       id: json['id'] as int,
-      userId: json['user_id'] as int?,
+      userId: (user?['id'] ?? json['user_id']) as int?,
+      userName: user?['name'] as String?,
+      userMobile: user?['mobile'] as String?,
       items: (json['items'] as List)
-          .map(
-            (item) => OrderItemModel.fromJson(
-              item as Map<String, dynamic>,
-            ),
-          )
+          .map((item) => OrderItemModel.fromJson(item as Map<String, dynamic>))
           .toList(),
-      orderDate: DateTime.parse(
-        json['created_at'] as String,
-      ),
+      orderDate: DateTime.parse(json['created_at'] as String),
       location: json['location'] as String,
       paymentMethod: PaymentMethod.values.byName(
         json['payment_method'] as String,
       ),
-      status: OrderStatus.values.byName(
-        json['status'] as String,
-      ),
+      status: OrderStatus.values.byName(json['status'] as String),
       paymentStatus: PaymentStatus.values.byName(
         json['payment_status'] as String,
       ),

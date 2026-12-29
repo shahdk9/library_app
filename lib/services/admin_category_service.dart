@@ -6,7 +6,7 @@ class AdminCategoryService {
 
   AdminCategoryService(this._apiService);
 
-  // ================= ADD CATEGORY =================
+  
 
   Future<void> createCategory({
     required String nameAr,
@@ -21,7 +21,6 @@ class AdminCategoryService {
     );
   }
 
-  // ================= UPDATE CATEGORY =================
 
   Future<void> updateCategory({
     required int id,
@@ -36,8 +35,6 @@ class AdminCategoryService {
       },
     );
   }
-
-  // ================= DELETE CATEGORY =================
 
   Future<void> deleteCategory(int id) async {
     await _apiService.dio.delete(

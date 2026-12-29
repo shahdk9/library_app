@@ -20,13 +20,14 @@ import 'checkout_screen.dart';
 import 'orders_screen.dart';
 import 'profile_screen.dart';
 import 'notifications_screen.dart';
+
 import 'package:get/get.dart';
+
 import '../../services/favorite_service.dart';
 import '../../services/order_service.dart';
 import '../../controllers/auth_controller.dart';
 import '../auth/login_screen.dart';
 import '../auth/register_screen.dart';
-
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -37,328 +38,287 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int selectedIndex = 0;
-  bool get _isGuest =>
-    !Get.find<AuthController>().isLoggedIn;
+  bool get _isGuest => !Get.find<AuthController>().isLoggedIn;
   late final CatalogService _catalogService;
   late final OrderService _orderService;
 
-List<BookModel> _catalogBooks = [];
+  List<BookModel> _catalogBooks = [];
 
-List<CategoryModel> _catalogCategories = [];
+  List<CategoryModel> _catalogCategories = [];
 
-bool _catalogLoading = true;
+  bool _catalogLoading = true;
 
-bool _catalogFailed = false;
+  bool _catalogFailed = false;
 
-@override
-@override
-void initState() {
-  super.initState();
+  @override
+  @override
+  void initState() {
+    super.initState();
 
-  _catalogService = CatalogService(
-    Get.find<ApiService>(),
-  );
+    _catalogService = CatalogService(Get.find<ApiService>());
 
-  _favoriteService = FavoriteService(
-    Get.find<ApiService>(),
-  );
-  _orderService = OrderService(
-  Get.find<ApiService>(),
-);
+    _favoriteService = FavoriteService(Get.find<ApiService>());
+    _orderService = OrderService(Get.find<ApiService>());
 
- _loadCatalog();
+    _loadCatalog();
 
-if (!_isGuest) {
-  _loadFavorites();
-}
-}
+    if (!_isGuest) {
+      _loadFavorites();
+    }
+  }
 
-void _openLogin() {
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (_) => const LoginScreen(),
-    ),
-  );
-}
-
-bool _requireAccount() {
-  if (!_isGuest) return true;
-
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        duration: const Duration(seconds: 4),
-        persist: false,
-        behavior: SnackBarBehavior.floating,
-        content: Text(
-          AppStrings.isArabic
-              ? 'يرجى تسجيل الدخول لاستخدام هذه الميزة'
-              : 'Please sign in to use this feature',
-        ),
-        action: SnackBarAction(
-          label: AppStrings.isArabic
-              ? 'تسجيل الدخول'
-              : 'Sign in',
-          onPressed: _openLogin,
-        ),
-      ),
+  void _openLogin() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
     );
+  }
 
-  return false;
-}
+  bool _requireAccount() {
+    if (!_isGuest) return true;
 
-Future<bool> _loadFavorites() async {
-  if (_favoritesLoading) return false;
-
-  _favoritesLoading = true;
-
-  try {
-    final books =
-        await _favoriteService.getFavorites();
-
-    if (!mounted) return false;
-
-    setState(() {
-      _favoriteBooks.value = books;
-      _favoritesReady = true;
-    });
-
-    debugPrint('Favorites: ${books.length}');
-
-    return true;
-  } catch (error) {
-    debugPrint('Favorites load error: $error');
-
-    _favoritesReady = false;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 4),
+          persist: false,
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            AppStrings.isArabic
+                ? 'يرجى تسجيل الدخول لاستخدام هذه الميزة'
+                : 'Please sign in to use this feature',
+          ),
+          action: SnackBarAction(
+            label: AppStrings.isArabic ? 'تسجيل الدخول' : 'Sign in',
+            onPressed: _openLogin,
+          ),
+        ),
+      );
 
     return false;
-  } finally {
-    _favoritesLoading = false;
   }
-}
 
-void _showFavoriteMessage(String ar, String en) {
-  if (!mounted) return;
+  Future<bool> _loadFavorites() async {
+    if (_favoritesLoading) return false;
 
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text(
-        AppStrings.isArabic ? ar : en,
-      ),
-    ),
-  );
-}
+    _favoritesLoading = true;
 
-Future<void> _loadCatalog() async {
-  setState(() {
-    _catalogLoading = true;
-    _catalogFailed = false;
-  });
+    try {
+      final books = await _favoriteService.getFavorites();
 
-  try {
-    final categories =
-        await _catalogService.getCategories();
+      if (!mounted) return false;
 
-    final books =
-        await _catalogService.getBooks();
+      setState(() {
+        _favoriteBooks.value = books;
+        _favoritesReady = true;
+      });
 
+      debugPrint('Favorites: ${books.length}');
+
+      return true;
+    } catch (error) {
+      debugPrint('Favorites load error: $error');
+
+      _favoritesReady = false;
+
+      return false;
+    } finally {
+      _favoritesLoading = false;
+    }
+  }
+
+  void _showFavoriteMessage(String ar, String en) {
     if (!mounted) return;
 
-    setState(() {
-      _catalogCategories = categories;
-      _catalogBooks = books;
-      _catalogLoading = false;
-    });
-
-    debugPrint('Categories: ${categories.length}');
-    debugPrint('Books: ${books.length}');
-  } catch (error) {
-    debugPrint('Catalog load error: $error');
-
-    if (!mounted) return;
-
-    setState(() {
-      _catalogLoading = false;
-      _catalogFailed = true;
-    });
-  }
-}
-
- late final FavoriteService _favoriteService;
-
-final ValueNotifier<List<BookModel>> _favoriteBooks =
-    ValueNotifier<List<BookModel>>([]);
-
-bool _favoritesLoading = false;
-bool _favoritesReady = false;
-bool _favoriteBusy = false;
-
-Set<int> get favoriteBookIds {
-  return _favoriteBooks.value
-      .map((book) => book.id)
-      .toSet();
-}
-  final List<CartItemModel> cartItems = [];
-  final List<OrderModel> orders = [];
-Future<void> toggleFavorite(BookModel book) async {
-  if (!_requireAccount()) return;
-  if (_favoriteBusy) return;
-
-  if (_favoritesLoading) {
-    _showFavoriteMessage(
-      'جاري تحميل المفضلة',
-      'Loading favorites',
-    );
-    return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(AppStrings.isArabic ? ar : en)));
   }
 
-  _favoriteBusy = true;
+  Future<void> _loadCatalog() async {
+    setState(() {
+      _catalogLoading = true;
+      _catalogFailed = false;
+    });
 
-  try {
-    if (!_favoritesReady) {
-      final loaded = await _loadFavorites();
+    try {
+      final categories = await _catalogService.getCategories();
+
+      final books = await _catalogService.getBooks();
 
       if (!mounted) return;
 
-      if (!loaded) {
-        _showFavoriteMessage(
-          'تعذر تحميل المفضلة',
-          'Unable to load favorites',
-        );
-        return;
-      }
+      setState(() {
+        _catalogCategories = categories;
+        _catalogBooks = books;
+        _catalogLoading = false;
+      });
+
+      debugPrint('Categories: ${categories.length}');
+      debugPrint('Books: ${books.length}');
+    } catch (error) {
+      debugPrint('Catalog load error: $error');
+
+      if (!mounted) return;
+
+      setState(() {
+        _catalogLoading = false;
+        _catalogFailed = true;
+      });
     }
-
-    final isFavorite =
-        favoriteBookIds.contains(book.id);
-
-    if (isFavorite) {
-      await _favoriteService.removeFavorite(
-        book.id,
-      );
-    } else {
-      await _favoriteService.addFavorite(
-        book.id,
-      );
-    }
-
-    if (!mounted) return;
-
-    setState(() {
-      if (isFavorite) {
-        _favoriteBooks.value =
-            _favoriteBooks.value.where((item) {
-          return item.id != book.id;
-        }).toList();
-      } else {
-        _favoriteBooks.value = [
-          book,
-          ..._favoriteBooks.value,
-        ];
-      }
-    });
-  } catch (error) {
-    debugPrint('Favorite update error: $error');
-
-    _favoritesReady = false;
-
-    _showFavoriteMessage(
-      'تعذر تحديث المفضلة، حاولي مجدداً',
-      'Unable to update favorites. Try again.',
-    );
-  } finally {
-    _favoriteBusy = false;
   }
-}
 
- bool _openingBook = false;
+  late final FavoriteService _favoriteService;
 
-Future<void> openBookDetails(BookModel book) async {
-  if (_openingBook) return;
+  final ValueNotifier<List<BookModel>> _favoriteBooks =
+      ValueNotifier<List<BookModel>>([]);
 
-  _openingBook = true;
+  bool _favoritesLoading = false;
+  bool _favoritesReady = false;
+  bool _favoriteBusy = false;
 
-  try {
-    final freshBook =
-        await _catalogService.getBook(book.id);
+  Set<int> get favoriteBookIds {
+    return _favoriteBooks.value.map((book) => book.id).toSet();
+  }
 
-    if (!mounted) return;
+  final List<CartItemModel> cartItems = [];
+  final List<OrderModel> orders = [];
+  Future<void> toggleFavorite(BookModel book) async {
+    if (!_requireAccount()) return;
+    if (_favoriteBusy) return;
 
-    final selectedQuantity = await Navigator.push<int>(
-      context,
-      MaterialPageRoute(
-        builder: (context) => BookDetailsScreen(
-          book: freshBook,
-        ),
-      ),
-    );
-
-    if (!mounted) return;
-
-    if (selectedQuantity == null) return;
-
-    final existingIndex = cartItems.indexWhere(
-      (item) => item.bookId == freshBook.id,
-    );
-
-    final existingQuantity = existingIndex != -1
-        ? cartItems[existingIndex].quantity
-        : 0;
-
-    final newQuantity =
-        existingQuantity + selectedQuantity;
-
-    if (newQuantity > freshBook.quantity) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppStrings.insufficientQuantity,
-          ),
-        ),
-      );
-
+    if (_favoritesLoading) {
+      _showFavoriteMessage('جاري تحميل المفضلة', 'Loading favorites');
       return;
     }
 
-    setState(() {
-      if (existingIndex != -1) {
-        final oldItem = cartItems[existingIndex];
+    _favoriteBusy = true;
 
-        cartItems[existingIndex] = CartItemModel(
-          id: oldItem.id,
-          book: freshBook,
-          quantity: newQuantity,
-          dueDate: oldItem.dueDate,
-        );
-      } else {
-        cartItems.add(
-          CartItemModel(
-            book: freshBook,
-            quantity: selectedQuantity,
-          ),
-        );
+    try {
+      if (!_favoritesReady) {
+        final loaded = await _loadFavorites();
+
+        if (!mounted) return;
+
+        if (!loaded) {
+          _showFavoriteMessage(
+            'تعذر تحميل المفضلة',
+            'Unable to load favorites',
+          );
+          return;
+        }
       }
-    });
-  } catch (error) {
-    debugPrint('Book details error: $error');
 
-    if (!mounted) return;
+      final isFavorite = favoriteBookIds.contains(book.id);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          AppStrings.isArabic
-              ? 'تعذر تحميل بيانات الكتاب'
-              : 'Unable to load book details',
-        ),
-      ),
-    );
-  } finally {
-    _openingBook = false;
+      if (isFavorite) {
+        await _favoriteService.removeFavorite(book.id);
+      } else {
+        await _favoriteService.addFavorite(book.id);
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        if (isFavorite) {
+          _favoriteBooks.value = _favoriteBooks.value.where((item) {
+            return item.id != book.id;
+          }).toList();
+        } else {
+          _favoriteBooks.value = [book, ..._favoriteBooks.value];
+        }
+      });
+    } catch (error) {
+      debugPrint('Favorite update error: $error');
+
+      _favoritesReady = false;
+
+      _showFavoriteMessage(
+        'تعذر تحديث المفضلة، حاولي مجدداً',
+        'Unable to update favorites. Try again.',
+      );
+    } finally {
+      _favoriteBusy = false;
+    }
   }
-}
+
+  bool _openingBook = false;
+
+  Future<void> openBookDetails(BookModel book) async {
+    if (_openingBook) return;
+
+    _openingBook = true;
+
+    try {
+      final freshBook = await _catalogService.getBook(book.id);
+
+      if (!mounted) return;
+
+      final selectedQuantity = await Navigator.push<int>(
+        context,
+        MaterialPageRoute(
+          builder: (context) => BookDetailsScreen(book: freshBook),
+        ),
+      );
+
+      if (!mounted) return;
+
+      if (selectedQuantity == null) return;
+
+      if (!_requireAccount()) return;
+
+      final existingIndex = cartItems.indexWhere(
+        (item) => item.bookId == freshBook.id,
+      );
+
+      final existingQuantity = existingIndex != -1
+          ? cartItems[existingIndex].quantity
+          : 0;
+
+      final newQuantity = existingQuantity + selectedQuantity;
+
+      if (newQuantity > freshBook.quantity) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppStrings.insufficientQuantity)),
+        );
+
+        return;
+      }
+
+      setState(() {
+        if (existingIndex != -1) {
+          final oldItem = cartItems[existingIndex];
+
+          cartItems[existingIndex] = CartItemModel(
+            id: oldItem.id,
+            book: freshBook,
+            quantity: newQuantity,
+            dueDate: oldItem.dueDate,
+          );
+        } else {
+          cartItems.add(
+            CartItemModel(book: freshBook, quantity: selectedQuantity),
+          );
+        }
+      });
+    } catch (error) {
+      debugPrint('Book details error: $error');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.isArabic
+                ? 'تعذر تحميل بيانات الكتاب'
+                : 'Unable to load book details',
+          ),
+        ),
+      );
+    } finally {
+      _openingBook = false;
+    }
+  }
 
   void openCart() {
     if (!_requireAccount()) return;
@@ -378,270 +338,246 @@ Future<void> openBookDetails(BookModel book) async {
     );
   }
 
- bool _openingOrders = false;
+  bool _openingOrders = false;
 
-Future<void> openOrders() async {
-  if (!_requireAccount()) return;
-  if (_openingOrders) return;
+  Future<void> openOrders() async {
+    if (!_requireAccount()) return;
+    if (_openingOrders) return;
 
-  _openingOrders = true;
+    _openingOrders = true;
 
-  try {
-    final loadedOrders =
-        await _orderService.getOrders();
+    try {
+      final firstPage = await _orderService.getOrdersPage(page: 1);
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    setState(() {
-      orders.clear();
-      orders.addAll(loadedOrders);
-    });
+      setState(() {
+        orders.clear();
+        orders.addAll(firstPage.orders);
+      });
 
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => OrdersScreen(
-          orders: orders,
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => OrdersScreen(
+            orders: orders,
+            currentPage: firstPage.currentPage,
+            lastPage: firstPage.lastPage,
+            onLoadMore: (page) => _orderService.getOrdersPage(page: page),
+          ),
         ),
-      ),
-    );
+      );
+    } catch (error) {
+      debugPrint('Orders load error: $error');
 
-  } catch (error) {
-    debugPrint('Orders load error: $error');
+      if (!mounted) return;
 
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          AppStrings.isArabic
-              ? 'تعذر تحميل الطلبات'
-              : 'Unable to load orders',
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.isArabic
+                ? 'تعذر تحميل الطلبات'
+                : 'Unable to load orders',
+          ),
         ),
-      ),
-    );
-  } finally {
-    _openingOrders = false;
+      );
+    } finally {
+      _openingOrders = false;
+    }
   }
-}
 
   void openNotifications() {
     if (!_requireAccount()) return;
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) =>
-            const NotificationsScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const NotificationsScreen()),
     );
   }
 
- Future<void> openFavorites() async {
-   if (!_requireAccount()) return;
+  Future<void> openFavorites() async {
+    if (!_requireAccount()) return;
 
-  if (_favoritesLoading) {
-    _showFavoriteMessage(
-      'جاري تحميل المفضلة',
-      'Loading favorites',
-    );
-    return;
-  }
+    if (_favoritesLoading) {
+      _showFavoriteMessage('جاري تحميل المفضلة', 'Loading favorites');
+      return;
+    }
 
-  if (!_favoritesReady) {
-    final loaded = await _loadFavorites();
+    if (!_favoritesReady) {
+      final loaded = await _loadFavorites();
+
+      if (!mounted) return;
+
+      if (!loaded) {
+        _showFavoriteMessage('تعذر تحميل المفضلة', 'Unable to load favorites');
+        return;
+      }
+    }
 
     if (!mounted) return;
 
-    if (!loaded) {
-      _showFavoriteMessage(
-        'تعذر تحميل المفضلة',
-        'Unable to load favorites',
-      );
-      return;
-    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) {
+          return ValueListenableBuilder<List<BookModel>>(
+            valueListenable: _favoriteBooks,
+
+            builder: (context, books, child) {
+              return FavoritesScreen(
+                catalogBooks: books,
+
+                favoriteBookIds: books.map((book) => book.id).toSet(),
+
+                onFavoritePressed: toggleFavorite,
+
+                onBookPressed: openBookDetails,
+              );
+            },
+          );
+        },
+      ),
+    );
   }
 
-  if (!mounted) return;
-
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (context) {
-        return ValueListenableBuilder<List<BookModel>>(
-          valueListenable: _favoriteBooks,
-
-          builder: (context, books, child) {
-            return FavoritesScreen(
-              catalogBooks: books,
-
-              favoriteBookIds: books
-                  .map((book) => book.id)
-                  .toSet(),
-
-              onFavoritePressed: toggleFavorite,
-
-              onBookPressed: openBookDetails,
-            );
-          },
-        );
-      },
-    ),
-  );
-}
-
- Future<void> openCheckout() async {
-  if (!_requireAccount()) return;
-  final order = await Navigator.push<OrderModel>(
-    context,
-    MaterialPageRoute(
-      builder: (context) => CheckoutScreen(
-        cartItems: cartItems,
-        onSubmitOrder: _orderService.createOrder,
+  Future<void> openCheckout() async {
+    if (!_requireAccount()) return;
+    final order = await Navigator.push<OrderModel>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CheckoutScreen(
+          cartItems: cartItems,
+          onSubmitOrder: _orderService.createOrder,
+        ),
       ),
-    ),
-  );
+    );
 
-  if (!mounted || order == null) return;
+    if (!mounted || order == null) return;
 
-  setState(() {
-    orders.insert(0, order);
-    cartItems.clear();
-  });
+    setState(() {
+      orders.insert(0, order);
+      cartItems.clear();
+    });
 
-  Navigator.pop(context);
+    Navigator.pop(context);
 
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text(AppStrings.orderSuccess),
-    ),
-  );
-}
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(AppStrings.orderSuccess)));
+  }
 
   @override
-void dispose() {
-  _favoriteBooks.dispose();
-  super.dispose();
-}
+  void dispose() {
+    _favoriteBooks.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) =>
       KitabiTypography(builder: _buildWithKitabiTypography);
 
-Widget _guestAccount() {
-  return Scaffold(
-    backgroundColor: AppColors.background,
-    appBar: AppBar(
-      title: Text(
-        AppStrings.isArabic ? 'حسابي' : 'My Account',
-      ),
-      automaticallyImplyLeading: false,
-      centerTitle: true,
+  Widget _guestAccount() {
+    return Scaffold(
       backgroundColor: AppColors.background,
-    ),
-    body: Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: 340,
-          ),
-          child: Column(
-            children: [
-              const CircleAvatar(
-                radius: 48,
-                backgroundColor: AppColors.surface,
-                child: Icon(
-                  Icons.person_outline_rounded,
-                  size: 48,
-                  color: AppColors.primary,
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              Text(
-                AppStrings.isArabic
-                    ? 'أهلاً بك في كتابي'
-                    : 'Welcome to Kitabi',
-                style: const TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.primary,
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              Text(
-                AppStrings.isArabic
-                    ? 'سجل دخولك لتستعير الكتب وتحفظ مفضلاتك'
-                    : 'Sign in to borrow books and save your favorites.',
-                textAlign: TextAlign.center,
-              ),
-
-              const SizedBox(height: 32),
-
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: _openLogin,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.textOnDark,
-                  ),
-                  child: Text(
-                    AppStrings.isArabic
-                        ? 'تسجيل الدخول'
-                        : 'Sign In',
+      appBar: AppBar(
+        title: Text(AppStrings.isArabic ? 'حسابي' : 'My Account'),
+        automaticallyImplyLeading: false,
+        centerTitle: true,
+        backgroundColor: AppColors.background,
+      ),
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 340),
+            child: Column(
+              children: [
+                const CircleAvatar(
+                  radius: 48,
+                  backgroundColor: AppColors.surface,
+                  child: Icon(
+                    Icons.person_outline_rounded,
+                    size: 48,
+                    color: AppColors.primary,
                   ),
                 ),
-              ),
 
-              const SizedBox(height: 12),
+                const SizedBox(height: 24),
 
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: OutlinedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const RegisterScreen(),
-                      ),
-                    );
-                  },
-                  child: Text(
-                    AppStrings.isArabic
-                        ? 'إنشاء حساب'
-                        : 'Create Account',
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              TextButton.icon(
-                onPressed: () {
-                  setState(() {
-                    AppStrings.toggleLanguage();
-                  });
-                },
-                icon: const Icon(Icons.language),
-                label: Text(
+                Text(
                   AppStrings.isArabic
-                      ? 'English'
-                      : 'العربية',
+                      ? 'أهلاً بك في كتابي'
+                      : 'Welcome to Kitabi',
+                  style: const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primary,
+                  ),
                 ),
-              ),
-            ],
+
+                const SizedBox(height: 12),
+
+                Text(
+                  AppStrings.isArabic
+                      ? 'سجل دخولك لتستعير الكتب وتحفظ مفضلاتك'
+                      : 'Sign in to borrow books and save your favorites.',
+                  textAlign: TextAlign.center,
+                ),
+
+                const SizedBox(height: 32),
+
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: _openLogin,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: AppColors.textOnDark,
+                    ),
+                    child: Text(
+                      AppStrings.isArabic ? 'تسجيل الدخول' : 'Sign In',
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: OutlinedButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const RegisterScreen(),
+                        ),
+                      );
+                    },
+                    child: Text(
+                      AppStrings.isArabic ? 'إنشاء حساب' : 'Create Account',
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+
+                TextButton.icon(
+                  onPressed: () {
+                    setState(() {
+                      AppStrings.toggleLanguage();
+                    });
+                  },
+                  icon: const Icon(Icons.language),
+                  label: Text(AppStrings.isArabic ? 'English' : 'العربية'),
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
+
   Widget _buildWithKitabiTypography(BuildContext context) {
     final cartCount = cartItems.fold<int>(
       0,
@@ -649,41 +585,40 @@ Widget _guestAccount() {
     );
 
     final pages = [
-     HomeScreen(
-  books: _catalogBooks,
-  categories: _catalogCategories,
+      HomeScreen(
+        books: _catalogBooks,
+        categories: _catalogCategories,
 
-  catalogLoading: _catalogLoading,
-  catalogFailed: _catalogFailed,
-  onRefreshCatalog: _loadCatalog,
+        catalogLoading: _catalogLoading,
+        catalogFailed: _catalogFailed,
+        onRefreshCatalog: _loadCatalog,
 
-  favoriteBookIds: favoriteBookIds,
-  cartCount: cartCount,
+        favoriteBookIds: favoriteBookIds,
+        cartCount: cartCount,
 
-  onFavoritePressed: toggleFavorite,
-  onBookPressed: openBookDetails,
-  onCartPressed: openCart,
-  onNotificationsPressed: openNotifications,
-),
-
-      _isGuest ? _guestAccount() : ProfileScreen(
-        onOrdersPressed: openOrders,
-        onFavoritesPressed: openFavorites,
-        onLanguagePressed: () {
-          setState(() {
-            AppStrings.toggleLanguage();
-          });
-        },
+        onFavoritePressed: toggleFavorite,
+        onBookPressed: openBookDetails,
+        onCartPressed: openCart,
+        onNotificationsPressed: openNotifications,
       ),
+
+      _isGuest
+          ? _guestAccount()
+          : ProfileScreen(
+              onOrdersPressed: openOrders,
+              onFavoritesPressed: openFavorites,
+              onLanguagePressed: () {
+                setState(() {
+                  AppStrings.toggleLanguage();
+                });
+              },
+            ),
     ];
 
     return Directionality(
       textDirection: AppStrings.textDirection,
       child: Scaffold(
-        body: IndexedStack(
-          index: selectedIndex,
-          children: pages,
-        ),
+        body: IndexedStack(index: selectedIndex, children: pages),
 
         bottomNavigationBar: NavigationBar(
           selectedIndex: selectedIndex,
@@ -699,26 +634,14 @@ Widget _guestAccount() {
 
           destinations: const [
             NavigationDestination(
-              icon: Icon(
-                Icons.home_outlined,
-                color: AppColors.primary,
-              ),
-              selectedIcon: Icon(
-                Icons.home,
-                color: AppColors.textOnDark,
-              ),
+              icon: Icon(Icons.home_outlined, color: AppColors.primary),
+              selectedIcon: Icon(Icons.home, color: AppColors.textOnDark),
               label: '',
             ),
 
             NavigationDestination(
-              icon: Icon(
-                Icons.person_outline,
-                color: AppColors.primary,
-              ),
-              selectedIcon: Icon(
-                Icons.person,
-                color: AppColors.textOnDark,
-              ),
+              icon: Icon(Icons.person_outline, color: AppColors.primary),
+              selectedIcon: Icon(Icons.person, color: AppColors.textOnDark),
               label: '',
             ),
           ],

@@ -2,18 +2,29 @@ import '../core/network/api_constants.dart';
 import '../core/network/api_service.dart';
 import '../models/order_model.dart';
 
+class OrdersPage {
+  final List<OrderModel> orders;
+  final int currentPage;
+  final int lastPage;
+
+  OrdersPage({
+    required this.orders,
+    required this.currentPage,
+    required this.lastPage,
+  });
+
+  bool get hasMore => currentPage < lastPage;
+}
+
 class OrderService {
   final ApiService _apiService;
 
   OrderService(this._apiService);
 
-  // Create order
+  
 
-  Future<OrderModel> createOrder(
-    OrderModel order,
-  ) async {
-    final response =
-        await _apiService.dio.post<Map<String, dynamic>>(
+  Future<OrderModel> createOrder(OrderModel order) async {
+    final response = await _apiService.dio.post<Map<String, dynamic>>(
       ApiConstants.borrowRequests,
 
       data: {
@@ -23,10 +34,7 @@ class OrderService {
           return {
             'id': item.bookId,
             'quantity': item.quantity,
-            'due_date': item.dueDate
-                .toIso8601String()
-                .split('T')
-                .first,
+            'due_date': item.dueDate.toIso8601String().split('T').first,
           };
         }).toList(),
       },
@@ -35,17 +43,13 @@ class OrderService {
     final data = response.data;
 
     if (data == null) {
-      throw const FormatException(
-        'Empty order response',
-      );
+      throw const FormatException('Empty order response');
     }
 
-    return OrderModel.fromJson(
-      Map<String, dynamic>.from(data['data'] as Map),
-    );
+    return OrderModel.fromJson(Map<String, dynamic>.from(data['data'] as Map));
   }
 
-  // Get user orders
+  
 
   Future<List<OrderModel>> getOrders() async {
     final List<OrderModel> orders = [];
@@ -54,31 +58,23 @@ class OrderService {
     int lastPage = 1;
 
     do {
-      final response =
-          await _apiService.dio.get<Map<String, dynamic>>(
+      final response = await _apiService.dio.get<Map<String, dynamic>>(
         ApiConstants.borrowRequests,
 
-        queryParameters: {
-          'page': page,
-          'per_page': 100,
-        },
+        queryParameters: {'page': page, 'per_page': 100},
       );
 
       final data = response.data;
 
       if (data == null) {
-        throw const FormatException(
-          'Empty orders response',
-        );
+        throw const FormatException('Empty orders response');
       }
 
       final items = data['data'] as List;
 
       orders.addAll(
         items.map((item) {
-          return OrderModel.fromJson(
-            Map<String, dynamic>.from(item as Map),
-          );
+          return OrderModel.fromJson(Map<String, dynamic>.from(item as Map));
         }),
       );
 
@@ -89,5 +85,29 @@ class OrderService {
     } while (page <= lastPage);
 
     return orders;
+  }
+
+  Future<OrdersPage> getOrdersPage({int page = 1}) async {
+    final response = await _apiService.dio.get<Map<String, dynamic>>(
+      ApiConstants.borrowRequests,
+      queryParameters: {'page': page, 'per_page': 10},
+    );
+
+    final data = response.data;
+
+    if (data == null) {
+      throw const FormatException('Empty orders response');
+    }
+
+    final items = data['data'] as List;
+    final meta = data['meta'] as Map;
+
+    return OrdersPage(
+      orders: items.map((item) {
+        return OrderModel.fromJson(Map<String, dynamic>.from(item as Map));
+      }).toList(),
+      currentPage: (meta['current_page'] as num).toInt(),
+      lastPage: (meta['last_page'] as num).toInt(),
+    );
   }
 }

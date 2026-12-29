@@ -6,84 +6,144 @@ import '../../core/theme/app_strings.dart';
 import '../../core/theme/kitabi_typography.dart';
 import '../../models/order_model.dart';
 import '../../models/order_item_model.dart';
+import '../../services/order_service.dart';
 
 class OrdersScreen extends StatefulWidget {
   final List<OrderModel> orders;
+  final int currentPage;
+  final int lastPage;
+  final Future<OrdersPage> Function(int page) onLoadMore;
 
   const OrdersScreen({
     super.key,
     required this.orders,
+    required this.currentPage,
+    required this.lastPage,
+    required this.onLoadMore,
   });
 
   @override
-  State<OrdersScreen> createState() =>
-      _OrdersScreenState();
+  State<OrdersScreen> createState() => _OrdersScreenState();
 }
 
 class _OrdersScreenState extends State<OrdersScreen> {
   OrderStatus? _selectedStatus;
 
-List<OrderModel> get _filteredOrders {
-  return widget.orders.where((order) {
+  late int _currentPage;
+  late int _lastPage;
+
+  bool _isLoadingMore = false;
+
+  bool get _hasMore => _currentPage < _lastPage;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _currentPage = widget.currentPage;
+    _lastPage = widget.lastPage;
+  }
+
+  Future<void> _loadMoreOrders() async {
+    if (_isLoadingMore || !_hasMore) return;
+
+    setState(() {
+      _isLoadingMore = true;
+    });
+
+    try {
+      final result = await widget.onLoadMore(_currentPage + 1);
+
+      if (!mounted) return;
+
+      setState(() {
+        widget.orders.addAll(result.orders);
+
+        _currentPage = result.currentPage;
+        _lastPage = result.lastPage;
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.isArabic
+                ? 'تعذر تحميل المزيد من الطلبات'
+                : 'Unable to load more orders',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoadingMore = false;
+        });
+      }
+    }
+  }
+   
+   List<OrderModel> get _filteredOrders {
+  final filtered = widget.orders.where((order) {
     return _selectedStatus == null ||
         order.status == _selectedStatus;
   }).toList();
-}
 
-Widget _buildOrderFilters() {
-  final filters = <OrderStatus?>[
-    null,
-    OrderStatus.preparing,
-    OrderStatus.sent,
-    OrderStatus.received,
-    OrderStatus.cancelled,
-  ];
-
-  return SizedBox(
-    height: 64,
-    child: ListView.separated(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: 10,
-      ),
-      itemCount: filters.length,
-      separatorBuilder: (_, __) =>
-          const SizedBox(width: 8),
-      itemBuilder: (context, index) {
-        final status = filters[index];
-        final selected = _selectedStatus == status;
-
-        return ChoiceChip(
-          label: Text(
-            status == null
-                ? AppStrings.all
-                : getOrderStatus(status),
-          ),
-          selected: selected,
-          showCheckmark: false,
-          selectedColor: const Color(0xFF69282B),
-          backgroundColor: const Color(0xFFEBDFCE),
-          side: BorderSide.none,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          labelStyle: TextStyle(
-            color: selected
-                ? const Color(0xFFF8EBD9)
-                : const Color(0xFF69282B),
-            fontWeight: FontWeight.w600,
-          ),
-          onSelected: (_) {
-            setState(() {
-              _selectedStatus = status;
-            });
-          },
-        );
-      },
-    ),
+  filtered.sort(
+    (a, b) => b.orderDate.compareTo(a.orderDate),
   );
+
+  return filtered;
 }
+  
+  Widget _buildOrderFilters() {
+    final filters = <OrderStatus?>[
+      null,
+      OrderStatus.preparing,
+      OrderStatus.sent,
+      OrderStatus.received,
+      OrderStatus.cancelled,
+    ];
+
+    return SizedBox(
+      height: 64,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        itemCount: filters.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final status = filters[index];
+          final selected = _selectedStatus == status;
+
+          return ChoiceChip(
+            label: Text(
+              status == null ? AppStrings.all : getOrderStatus(status),
+            ),
+            selected: selected,
+            showCheckmark: false,
+            selectedColor: const Color(0xFF69282B),
+            backgroundColor: const Color(0xFFEBDFCE),
+            side: BorderSide.none,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            labelStyle: TextStyle(
+              color: selected
+                  ? const Color(0xFFF8EBD9)
+                  : const Color(0xFF69282B),
+              fontWeight: FontWeight.w600,
+            ),
+            onSelected: (_) {
+              setState(() {
+                _selectedStatus = status;
+              });
+            },
+          );
+        },
+      ),
+    );
+  }
 
   String formatDate(DateTime date) {
     return '${date.day}/${date.month}/${date.year}';
@@ -153,9 +213,7 @@ Widget _buildOrderFilters() {
           child: AlertDialog(
             title: Text(AppStrings.confirmReceipt),
 
-            content: Text(
-              AppStrings.confirmReceiptMessage,
-            ),
+            content: Text(AppStrings.confirmReceiptMessage),
 
             actions: [
               TextButton(
@@ -202,18 +260,13 @@ Widget _buildOrderFilters() {
       widget.orders[index] = updatedOrder;
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(AppStrings.receiptSuccess),
-      ),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(AppStrings.receiptSuccess)));
   }
 
   @override
   Widget build(BuildContext context) {
-    return KitabiTypography(
-      builder: _buildWithKitabiTypography,
-    );
+    return KitabiTypography(builder: _buildWithKitabiTypography);
   }
 
   Widget _buildWithKitabiTypography(BuildContext context) {
@@ -237,20 +290,37 @@ Widget _buildOrderFilters() {
                 _buildOrderFilters(),
 
                 Expanded(
-  child: _filteredOrders.isEmpty
-      ? _buildEmptyOrders()
-      : ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: _filteredOrders.length,
-          itemBuilder: (context, index) {
-            final order = _filteredOrders[
-              _filteredOrders.length - 1 - index
-            ];
+                  child: _filteredOrders.isEmpty && !_hasMore
+                      ? _buildEmptyOrders()
+                      : ListView.builder(
+                          padding: const EdgeInsets.all(16),
 
-            return _buildOrderCard(order);
-          },
-        ),
-),
+                          itemCount:
+                              _filteredOrders.length + (_hasMore ? 1 : 0),
+
+                          itemBuilder: (context, index) {
+                            if (index == _filteredOrders.length) {
+                              return Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: _isLoadingMore
+                                    ? const Center(
+                                        child: CircularProgressIndicator(),
+                                      )
+                                    : OutlinedButton(
+                                        onPressed: _loadMoreOrders,
+                                        child: Text(
+                                          AppStrings.isArabic
+                                              ? 'عرض المزيد'
+                                              : 'Load more',
+                                        ),
+                                      ),
+                              );
+                            }
+
+                            return _buildOrderCard(_filteredOrders[index]);
+                          },
+                        ),
+                ),
               ],
             ),
           ),
@@ -262,25 +332,17 @@ Widget _buildOrderFilters() {
   // ================= HEADER =================
 
   Widget _buildHeader(BuildContext context) {
-    
     final topInset = MediaQuery.paddingOf(context).top;
 
     return Container(
       width: double.infinity,
 
-      padding: EdgeInsets.fromLTRB(
-        20,
-        topInset + 10,
-        20,
-        24,
-      ),
+      padding: EdgeInsets.fromLTRB(20, topInset + 10, 20, 24),
 
       decoration: const BoxDecoration(
         color: AppColors.darkBurgundy,
 
-        borderRadius: BorderRadius.vertical(
-          bottom: Radius.circular(24),
-        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
       ),
 
       child: Column(
@@ -315,8 +377,7 @@ Widget _buildOrderFilters() {
 
               fontFamily: KitabiTypography.headingFamily,
 
-              fontFamilyFallback:
-                  KitabiTypography.headingFallback,
+              fontFamilyFallback: KitabiTypography.headingFallback,
 
               fontSize: 24,
 
@@ -336,8 +397,7 @@ Widget _buildOrderFilters() {
         padding: const EdgeInsets.all(24),
 
         child: Column(
-          mainAxisAlignment:
-              MainAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.center,
 
           children: [
             const Icon(
@@ -369,33 +429,24 @@ Widget _buildOrderFilters() {
 
   Widget _buildOrderCard(OrderModel order) {
     return Card(
-      margin: const EdgeInsets.only(
-        bottom: 16,
-      ),
+      margin: const EdgeInsets.only(bottom: 16),
 
       color: AppColors.surface,
 
       elevation: 2,
 
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
 
       child: Padding(
         padding: const EdgeInsets.all(16),
 
         child: Column(
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.start,
 
           children: [
             Row(
               children: [
-                const Icon(
-                  Icons.receipt_long,
-
-                  color: AppColors.primary,
-                ),
+                const Icon(Icons.receipt_long, color: AppColors.primary),
 
                 const SizedBox(width: 8),
 
@@ -418,11 +469,7 @@ Widget _buildOrderFilters() {
 
             const SizedBox(height: 8),
 
-            _infoRow(
-              AppStrings.orderDate,
-
-              formatDate(order.orderDate),
-            ),
+            _infoRow(AppStrings.orderDate, formatDate(order.orderDate)),
 
             const Divider(height: 24),
 
@@ -440,17 +487,11 @@ Widget _buildOrderFilters() {
 
             const SizedBox(height: 10),
 
-            ...order.items.map(
-              (item) => _buildOrderItem(item),
-            ),
+            ...order.items.map((item) => _buildOrderItem(item)),
 
             const Divider(height: 24),
 
-            _infoRow(
-              AppStrings.deliveryLocation,
-
-              order.location,
-            ),
+            _infoRow(AppStrings.deliveryLocation, order.location),
 
             _infoRow(
               AppStrings.paymentMethod,
@@ -467,10 +508,8 @@ Widget _buildOrderFilters() {
             const SizedBox(height: 8),
 
             // Order status
-
             Row(
-              mainAxisAlignment:
-                  MainAxisAlignment.spaceBetween,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
               children: [
                 Text(
@@ -484,29 +523,23 @@ Widget _buildOrderFilters() {
                 ),
 
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(
+                  padding: const EdgeInsets.symmetric(
                     horizontal: 12,
 
                     vertical: 6,
                   ),
 
                   decoration: BoxDecoration(
-                    color: getOrderStatusColor(
-                      order.status,
-                    ).withAlpha(38),
+                    color: getOrderStatusColor(order.status).withAlpha(38),
 
-                    borderRadius:
-                        BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(20),
                   ),
 
                   child: Text(
                     getOrderStatus(order.status),
 
                     style: TextStyle(
-                      color: getOrderStatusColor(
-                        order.status,
-                      ),
+                      color: getOrderStatusColor(order.status),
 
                       fontWeight: FontWeight.bold,
                     ),
@@ -518,10 +551,8 @@ Widget _buildOrderFilters() {
             const Divider(height: 24),
 
             // Total
-
             Row(
-              mainAxisAlignment:
-                  MainAxisAlignment.spaceBetween,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
               children: [
                 Text(
@@ -551,7 +582,6 @@ Widget _buildOrderFilters() {
             ),
 
             // Confirm receipt button
-
             if (order.canConfirmReceipt) ...[
               const SizedBox(height: 16),
 
@@ -561,13 +591,9 @@ Widget _buildOrderFilters() {
                 child: ElevatedButton.icon(
                   onPressed: () => confirmReceipt(order),
 
-                  icon: const Icon(
-                    Icons.check_circle_outline,
-                  ),
+                  icon: const Icon(Icons.check_circle_outline),
 
-                  label: Text(
-                    AppStrings.confirmReceipt,
-                  ),
+                  label: Text(AppStrings.confirmReceipt),
 
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
@@ -589,34 +615,26 @@ Widget _buildOrderFilters() {
     return Container(
       width: double.infinity,
 
-      margin: const EdgeInsets.only(
-        bottom: 10,
-      ),
+      margin: const EdgeInsets.only(bottom: 10),
 
       padding: const EdgeInsets.all(12),
 
       decoration: BoxDecoration(
         color: AppColors.background,
 
-        borderRadius:
-            BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12),
 
-        border: Border.all(
-          color: AppColors.border,
-        ),
+        border: Border.all(color: AppColors.border),
       ),
 
       child: Row(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
 
         children: [
           ClipRRect(
-            borderRadius:
-                BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(8),
 
-            child: item.book.image != null &&
-                    item.book.image!.isNotEmpty
+            child: item.book.image != null && item.book.image!.isNotEmpty
                 ? Image.asset(
                     item.book.image!,
 
@@ -626,11 +644,7 @@ Widget _buildOrderFilters() {
 
                     fit: BoxFit.contain,
 
-                    errorBuilder: (
-                      context,
-                      error,
-                      stackTrace,
-                    ) {
+                    errorBuilder: (context, error, stackTrace) {
                       return _buildImagePlaceholder();
                     },
                   )
@@ -641,8 +655,7 @@ Widget _buildOrderFilters() {
 
           Expanded(
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
 
               children: [
                 Text(
@@ -659,17 +672,9 @@ Widget _buildOrderFilters() {
 
                 const SizedBox(height: 6),
 
-                _infoRow(
-                  AppStrings.quantity,
+                _infoRow(AppStrings.quantity, item.quantity.toString()),
 
-                  item.quantity.toString(),
-                ),
-
-                _infoRow(
-                  AppStrings.returnDate,
-
-                  formatDate(item.dueDate),
-                ),
+                _infoRow(AppStrings.returnDate, formatDate(item.dueDate)),
 
                 _infoRow(
                   AppStrings.unitPrice,
@@ -714,13 +719,10 @@ Widget _buildOrderFilters() {
 
   Widget _infoRow(String title, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        vertical: 4,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: 4),
 
       child: Row(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
 
         children: [
           Expanded(

@@ -15,6 +15,70 @@ class OrdersScreen extends StatefulWidget {
 class _OrdersState extends State<OrdersScreen> {
   OrderStatus? filter;
 
+  final List<OrderModel> _orders = [];
+
+  int _currentPage = 0;
+  int _lastPage = 1;
+
+  bool _isLoading = false;
+  bool _hasError = false;
+
+  bool get _hasMore => _currentPage < _lastPage;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadOrders();
+  }
+
+  Future<void> _loadOrders() async {
+    if (_isLoading || !_hasMore) return;
+
+    setState(() {
+      _isLoading = true;
+      _hasError = false;
+    });
+
+    try {
+      final result = await store.loadOrdersPage(
+        page: _currentPage + 1,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _orders.addAll(
+          result.orders.where(
+            (order) => !_orders.any(
+              (existing) => existing.id == order.id,
+            ),
+          ),
+        );
+
+        _currentPage = result.currentPage;
+        _lastPage = result.lastPage;
+
+        _orders.sort(
+          (a, b) => b.orderDate.compareTo(a.orderDate),
+        );
+      });
+    } catch (e) {
+      debugPrint('Admin orders error: $e');
+
+      if (!mounted) return;
+
+      setState(() {
+        _hasError = true;
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
   Future<void> changeStatus(
     OrderModel order,
     OrderStatus status,
@@ -23,8 +87,7 @@ class _OrdersState extends State<OrdersScreen> {
       return;
     }
 
-    if (status == OrderStatus.sent &&
-        !order.canBeSent) {
+    if (status == OrderStatus.sent && !order.canBeSent) {
       toast(
         context,
         tr(
@@ -80,21 +143,16 @@ class _OrdersState extends State<OrdersScreen> {
   }
 
   String borrowerName(OrderModel order) {
-    for (final user in store.users) {
-      if (user.id == order.userId) {
-        return user.fullName;
-      }
-    }
-
-    return tr(
-      'مستعير غير معروف',
-      'Unknown borrower',
-    );
+    return order.userName ??
+        tr(
+          'مستعير غير معروف',
+          'Unknown borrower',
+        );
   }
 
   @override
   Widget build(BuildContext context) {
-    final shown = store.orders.where((o) {
+    final shown = _orders.where((o) {
       return filter == null || o.status == filter;
     }).toList();
 
@@ -103,10 +161,7 @@ class _OrdersState extends State<OrdersScreen> {
         spacing: 8,
         runSpacing: 8,
         children: [
-          for (final s in [
-            null,
-            ...OrderStatus.values,
-          ])
+          for (final s in [null, ...OrderStatus.values])
             ChoiceChip(
               label: Text(
                 s == null
@@ -126,8 +181,15 @@ class _OrdersState extends State<OrdersScreen> {
         ],
       ),
 
-      if (shown.isEmpty)
-        Text(AppStrings.noOrders),
+      if (shown.isEmpty && !_isLoading && !_hasError)
+        Text(
+          _hasMore
+              ? tr(
+                  'لا توجد طلبات مطابقة ضمن الطلبات المحملة',
+                  'No matching orders among loaded orders',
+                )
+              : AppStrings.noOrders,
+        ),
 
       for (final o in shown)
         panel(
@@ -135,12 +197,18 @@ class _OrdersState extends State<OrdersScreen> {
           ' — ${borrowerName(o)}',
 
           Column(
-            crossAxisAlignment:
-                CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 '${AppStrings.orderDate}: '
                 '${day(o.orderDate)}',
+              ),
+
+              const SizedBox(height: 8),
+
+              Text(
+                '${tr('رقم الهاتف', 'Phone number')}: '
+                '${o.userMobile ?? '-'}',
               ),
 
               const SizedBox(height: 8),
@@ -203,8 +271,7 @@ class _OrdersState extends State<OrdersScreen> {
               Wrap(
                 spacing: 12,
                 runSpacing: 8,
-                crossAxisAlignment:
-                    WrapCrossAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(AppStrings.orderStatus),
 
@@ -216,12 +283,10 @@ class _OrdersState extends State<OrdersScreen> {
                   Text(AppStrings.paymentStatus),
 
                   tag(
-                    o.paymentStatus ==
-                            PaymentStatus.paid
+                    o.paymentStatus == PaymentStatus.paid
                         ? AppStrings.paid
                         : AppStrings.unpaid,
-                    o.paymentStatus ==
-                            PaymentStatus.paid
+                    o.paymentStatus == PaymentStatus.paid
                         ? AppColors.statusReceived
                         : AppColors.statusUnpaid,
                   ),
@@ -230,19 +295,13 @@ class _OrdersState extends State<OrdersScreen> {
 
               const SizedBox(height: 16),
 
-              if (o.status ==
-                  OrderStatus.preparing)
+              if (o.status == OrderStatus.preparing)
                 Wrap(
                   spacing: 12,
                   runSpacing: 8,
                   children: [
                     ElevatedButton.icon(
-                      onPressed: o.canBeSent
-                          ? () => changeStatus(
-                                o,
-                                OrderStatus.sent,
-                              )
-                          : null,
+                      onPressed: null,
                       icon: const Icon(
                         Icons.local_shipping_outlined,
                       ),
@@ -255,11 +314,10 @@ class _OrdersState extends State<OrdersScreen> {
                     ),
 
                     OutlinedButton.icon(
-                      onPressed: () => changeStatus(
-                        o,
-                        OrderStatus.cancelled,
+                      onPressed: null,
+                      icon: const Icon(
+                        Icons.cancel_outlined,
                       ),
-                      icon: const Icon(Icons.cancel_outlined),
                       label: Text(
                         tr(
                           'إلغاء الطلب',
@@ -270,13 +328,10 @@ class _OrdersState extends State<OrdersScreen> {
                   ],
                 ),
 
-              if (o.status ==
-                      OrderStatus.preparing &&
-                  o.paymentStatus ==
-                      PaymentStatus.unpaid)
+              if (o.status == OrderStatus.preparing &&
+                  o.paymentStatus == PaymentStatus.unpaid)
                 Padding(
-                  padding:
-                      const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.only(top: 8),
                   child: Text(
                     tr(
                       'بانتظار إتمام الدفع الإلكتروني',
@@ -299,6 +354,50 @@ class _OrdersState extends State<OrdersScreen> {
                   ),
                 ),
             ],
+          ),
+        ),
+
+      if (_isLoading)
+        const Center(
+          child: CircularProgressIndicator(),
+        ),
+
+      if (_hasError)
+        Center(
+          child: Column(
+            children: [
+              Text(
+                tr(
+                  'تعذر تحميل الطلبات',
+                  'Failed to load orders',
+                ),
+              ),
+
+              const SizedBox(height: 8),
+
+              OutlinedButton(
+                onPressed: _loadOrders,
+                child: Text(
+                  tr(
+                    'إعادة المحاولة',
+                    'Retry',
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+      if (_hasMore && !_isLoading && !_hasError)
+        Center(
+          child: OutlinedButton(
+            onPressed: _loadOrders,
+            child: Text(
+              tr(
+                'عرض المزيد',
+                'Load more',
+              ),
+            ),
           ),
         ),
     ]);
