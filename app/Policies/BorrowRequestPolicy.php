@@ -51,8 +51,11 @@ class BorrowRequestPolicy
         }
 
         if ($status === 'cancelled') {
-            return $user->role === 'owner'
-                || $borrowRequest->user_id === $user->id;
+            return $borrowRequest->payment_status === 'unpaid'
+                && (
+                    $user->role === 'owner'
+                    || $borrowRequest->user_id === $user->id
+                );
         }
 
         return false;
