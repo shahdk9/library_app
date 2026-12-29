@@ -107,7 +107,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return Directionality(
       textDirection: AppStrings.textDirection,
       child: KitabiAuthPage(
-        subtitle: AppStrings.welcomeBack,
+        
         showBackButton: true,
         content: Form(
           key: _formKey,

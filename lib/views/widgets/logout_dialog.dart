@@ -5,8 +5,7 @@ import 'package:get/get.dart';
 import 'package:library_app/controllers/auth_controller.dart';
 import 'package:library_app/core/theme/app_colors.dart';
 import 'package:library_app/core/theme/app_strings.dart';
-
-import 'package:library_app/views/auth/login_screen.dart';
+import 'package:library_app/views/auth/auth_choice_screen.dart';
 
 Future<void> showLogoutDialog(BuildContext context) async {
   final authController = Get.find<AuthController>();
@@ -67,7 +66,7 @@ Future<void> showLogoutDialog(BuildContext context) async {
     Navigator.of(context, rootNavigator: true)
         .pushAndRemoveUntil(
       MaterialPageRoute(
-        builder: (_) => const LoginScreen(),
+       builder: (_) => const AuthChoiceScreen(),
       ),
       (route) => false,
     );

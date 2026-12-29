@@ -6,11 +6,13 @@ import '../../models/book_model.dart';
 class BookCover extends StatelessWidget {
   final BookModel book;
   final BoxFit fit;
+  final Widget? placeholder;
 
   const BookCover({
     super.key,
     required this.book,
     this.fit = BoxFit.contain,
+    this.placeholder,
   });
 
   static const Map<String, String> localCovers = {
@@ -32,15 +34,19 @@ class BookCover extends StatelessWidget {
     'أرض زيكولا': 'zikola.jpg',
   };
 
-  Widget _placeholder() {
-    return const Center(
-      child: Icon(
-        Icons.auto_stories_rounded,
-        size: 52,
-        color: AppColors.primary,
-      ),
-    );
+ Widget _placeholder() {
+  if (placeholder != null) {
+    return placeholder!;
   }
+
+  return const Center(
+    child: Icon(
+      Icons.auto_stories_rounded,
+      size: 52,
+      color: AppColors.primary,
+    ),
+  );
+}
 
   Widget _localCover() {
     final filename =

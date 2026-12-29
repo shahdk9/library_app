@@ -23,6 +23,9 @@ import 'notifications_screen.dart';
 import 'package:get/get.dart';
 import '../../services/favorite_service.dart';
 import '../../services/order_service.dart';
+import '../../controllers/auth_controller.dart';
+import '../auth/login_screen.dart';
+import '../auth/register_screen.dart';
 
 
 class MainScreen extends StatefulWidget {
@@ -34,6 +37,8 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int selectedIndex = 0;
+  bool get _isGuest =>
+    !Get.find<AuthController>().isLoggedIn;
   late final CatalogService _catalogService;
   late final OrderService _orderService;
 
@@ -61,9 +66,47 @@ void initState() {
   Get.find<ApiService>(),
 );
 
-  _loadCatalog();
+ _loadCatalog();
 
+if (!_isGuest) {
   _loadFavorites();
+}
+}
+
+void _openLogin() {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => const LoginScreen(),
+    ),
+  );
+}
+
+bool _requireAccount() {
+  if (!_isGuest) return true;
+
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 4),
+        persist: false,
+        behavior: SnackBarBehavior.floating,
+        content: Text(
+          AppStrings.isArabic
+              ? 'يرجى تسجيل الدخول لاستخدام هذه الميزة'
+              : 'Please sign in to use this feature',
+        ),
+        action: SnackBarAction(
+          label: AppStrings.isArabic
+              ? 'تسجيل الدخول'
+              : 'Sign in',
+          onPressed: _openLogin,
+        ),
+      ),
+    );
+
+  return false;
 }
 
 Future<bool> _loadFavorites() async {
@@ -160,6 +203,7 @@ Set<int> get favoriteBookIds {
   final List<CartItemModel> cartItems = [];
   final List<OrderModel> orders = [];
 Future<void> toggleFavorite(BookModel book) async {
+  if (!_requireAccount()) return;
   if (_favoriteBusy) return;
 
   if (_favoritesLoading) {
@@ -317,6 +361,7 @@ Future<void> openBookDetails(BookModel book) async {
 }
 
   void openCart() {
+    if (!_requireAccount()) return;
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -336,6 +381,7 @@ Future<void> openBookDetails(BookModel book) async {
  bool _openingOrders = false;
 
 Future<void> openOrders() async {
+  if (!_requireAccount()) return;
   if (_openingOrders) return;
 
   _openingOrders = true;
@@ -380,6 +426,7 @@ Future<void> openOrders() async {
 }
 
   void openNotifications() {
+    if (!_requireAccount()) return;
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -390,6 +437,8 @@ Future<void> openOrders() async {
   }
 
  Future<void> openFavorites() async {
+   if (!_requireAccount()) return;
+
   if (_favoritesLoading) {
     _showFavoriteMessage(
       'جاري تحميل المفضلة',
@@ -441,6 +490,7 @@ Future<void> openOrders() async {
 }
 
  Future<void> openCheckout() async {
+  if (!_requireAccount()) return;
   final order = await Navigator.push<OrderModel>(
     context,
     MaterialPageRoute(
@@ -477,6 +527,121 @@ void dispose() {
   Widget build(BuildContext context) =>
       KitabiTypography(builder: _buildWithKitabiTypography);
 
+Widget _guestAccount() {
+  return Scaffold(
+    backgroundColor: AppColors.background,
+    appBar: AppBar(
+      title: Text(
+        AppStrings.isArabic ? 'حسابي' : 'My Account',
+      ),
+      automaticallyImplyLeading: false,
+      centerTitle: true,
+      backgroundColor: AppColors.background,
+    ),
+    body: Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: 340,
+          ),
+          child: Column(
+            children: [
+              const CircleAvatar(
+                radius: 48,
+                backgroundColor: AppColors.surface,
+                child: Icon(
+                  Icons.person_outline_rounded,
+                  size: 48,
+                  color: AppColors.primary,
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              Text(
+                AppStrings.isArabic
+                    ? 'أهلاً بك في كتابي'
+                    : 'Welcome to Kitabi',
+                style: const TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primary,
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              Text(
+                AppStrings.isArabic
+                    ? 'سجل دخولك لتستعير الكتب وتحفظ مفضلاتك'
+                    : 'Sign in to borrow books and save your favorites.',
+                textAlign: TextAlign.center,
+              ),
+
+              const SizedBox(height: 32),
+
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton(
+                  onPressed: _openLogin,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.textOnDark,
+                  ),
+                  child: Text(
+                    AppStrings.isArabic
+                        ? 'تسجيل الدخول'
+                        : 'Sign In',
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: OutlinedButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const RegisterScreen(),
+                      ),
+                    );
+                  },
+                  child: Text(
+                    AppStrings.isArabic
+                        ? 'إنشاء حساب'
+                        : 'Create Account',
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              TextButton.icon(
+                onPressed: () {
+                  setState(() {
+                    AppStrings.toggleLanguage();
+                  });
+                },
+                icon: const Icon(Icons.language),
+                label: Text(
+                  AppStrings.isArabic
+                      ? 'English'
+                      : 'العربية',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
   Widget _buildWithKitabiTypography(BuildContext context) {
     final cartCount = cartItems.fold<int>(
       0,
@@ -501,7 +666,7 @@ void dispose() {
   onNotificationsPressed: openNotifications,
 ),
 
-      ProfileScreen(
+      _isGuest ? _guestAccount() : ProfileScreen(
         onOrdersPressed: openOrders,
         onFavoritesPressed: openFavorites,
         onLanguagePressed: () {
