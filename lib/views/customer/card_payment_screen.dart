@@ -6,11 +6,7 @@ import '../../core/theme/app_strings.dart';
 import '../../core/theme/kitabi_typography.dart';
 
 // Payment results returned by the backend
-enum CardPaymentResult {
-  success,
-  declined,
-  insufficientFunds,
-}
+enum CardPaymentResult { success, declined, insufficientFunds }
 
 // Test card information
 class TestCardDetails {
@@ -30,24 +26,15 @@ class TestCardDetails {
 class CardPaymentScreen extends StatefulWidget {
   final double amount;
 
-  final Future<CardPaymentResult> Function(
-    TestCardDetails details,
-  )? onPay;
+  final Future<CardPaymentResult> Function(TestCardDetails details)? onPay;
 
-  const CardPaymentScreen({
-    super.key,
-    required this.amount,
-    this.onPay,
-  });
+  const CardPaymentScreen({super.key, required this.amount, this.onPay});
 
   @override
-  State<CardPaymentScreen> createState() =>
-      _CardPaymentScreenState();
+  State<CardPaymentScreen> createState() => _CardPaymentScreenState();
 }
 
-class _CardPaymentScreenState
-    extends State<CardPaymentScreen> {
-
+class _CardPaymentScreenState extends State<CardPaymentScreen> {
   static const _paper = Color(0xFFF8EBD9);
   static const _gold = Color(0xFFD8B365);
   static const _fieldColor = Color(0xFFFFF8EE);
@@ -70,17 +57,14 @@ class _CardPaymentScreenState
     const persian = '۰۱۲۳۴۵۶۷۸۹';
 
     for (int i = 0; i < 10; i++) {
-      value = value
-          .replaceAll(arabic[i], '$i')
-          .replaceAll(persian[i], '$i');
+      value = value.replaceAll(arabic[i], '$i').replaceAll(persian[i], '$i');
     }
 
     return value;
   }
 
   String get _cardNumber {
-    return _normalizeDigits(_numberController.text)
-        .replaceAll(' ', '');
+    return _normalizeDigits(_numberController.text).replaceAll(' ', '');
   }
 
   String get _lastFour {
@@ -135,12 +119,8 @@ class _CardPaymentScreenState
         TestCardDetails(
           cardholder: _nameController.text.trim(),
           cardNumber: _cardNumber,
-          expiry: _normalizeDigits(
-            _expiryController.text.trim(),
-          ),
-          cvv: _normalizeDigits(
-            _cvvController.text.trim(),
-          ),
+          expiry: _normalizeDigits(_expiryController.text.trim()),
+          cvv: _normalizeDigits(_cvvController.text.trim()),
         ),
       );
 
@@ -167,10 +147,7 @@ class _CardPaymentScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            tr(
-              'تعذر الاتصال بالخادم',
-              'Unable to connect to the server.',
-            ),
+            tr('تعذر الاتصال بالخادم', 'Unable to connect to the server.'),
           ),
         ),
       );
@@ -181,9 +158,7 @@ class _CardPaymentScreenState
 
   @override
   Widget build(BuildContext context) {
-    return KitabiTypography(
-      builder: _buildPaymentScreen,
-    );
+    return KitabiTypography(builder: _buildPaymentScreen);
   }
 
   Widget _buildPaymentScreen(BuildContext context) {
@@ -212,11 +187,9 @@ class _CardPaymentScreenState
             style: TextStyle(
               color: _paper,
 
-              fontFamily:
-                  KitabiTypography.headingFamily,
+              fontFamily: KitabiTypography.headingFamily,
 
-              fontFamilyFallback:
-                  KitabiTypography.headingFallback,
+              fontFamilyFallback: KitabiTypography.headingFallback,
 
               fontSize: 24,
 
@@ -224,17 +197,12 @@ class _CardPaymentScreenState
             ),
           ),
 
-          iconTheme: const IconThemeData(
-            color: _paper,
-          ),
+          iconTheme: const IconThemeData(color: _paper),
 
           actions: const [
             Padding(
               padding: EdgeInsets.all(14),
-              child: Icon(
-                Icons.credit_card_outlined,
-                color: _paper,
-              ),
+              child: Icon(Icons.credit_card_outlined, color: _paper),
             ),
           ],
         ),
@@ -247,31 +215,23 @@ class _CardPaymentScreenState
               key: _formKey,
 
               child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.stretch,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
 
                 children: [
                   Container(
-                    padding:
-                        const EdgeInsets.fromLTRB(
-                      20, 12, 20, 24,
-                    ),
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
 
                     decoration: const BoxDecoration(
                       color: AppColors.darkBurgundy,
 
-                      borderRadius:
-                          BorderRadius.vertical(
+                      borderRadius: BorderRadius.vertical(
                         bottom: Radius.circular(27),
                       ),
                     ),
 
                     child: Center(
                       child: ConstrainedBox(
-                        constraints:
-                            const BoxConstraints(
-                          maxWidth: 400,
-                        ),
+                        constraints: const BoxConstraints(maxWidth: 400),
 
                         child: _buildVintageCard(),
                       ),
@@ -280,10 +240,7 @@ class _CardPaymentScreenState
 
                   Center(
                     child: ConstrainedBox(
-                      constraints:
-                          const BoxConstraints(
-                        maxWidth: 500,
-                      ),
+                      constraints: const BoxConstraints(maxWidth: 500),
 
                       child: Padding(
                         padding: const EdgeInsets.all(22),
@@ -314,11 +271,7 @@ class _CardPaymentScreenState
 
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [
-              Color(0xFF8F4B50),
-              Color(0xFF69282B),
-              Color(0xFF4C1C21),
-            ],
+            colors: [Color(0xFF8F4B50), Color(0xFF69282B), Color(0xFF4C1C21)],
 
             begin: Alignment.topLeft,
 
@@ -344,23 +297,18 @@ class _CardPaymentScreenState
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
 
-            border: Border.all(
-              color: _gold.withAlpha(180),
-              width: 0.9,
-            ),
+            border: Border.all(color: _gold.withAlpha(180), width: 0.9),
           ),
 
           child: Column(
-            crossAxisAlignment:
-                CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
 
             children: [
               Row(
                 children: [
                   Expanded(
                     child: Column(
-                      crossAxisAlignment:
-                          CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
 
                       children: [
                         Text(
@@ -407,10 +355,7 @@ class _CardPaymentScreenState
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
 
-                      border: Border.all(
-                        color: _gold,
-                        width: 0.8,
-                      ),
+                      border: Border.all(color: _gold, width: 0.8),
                     ),
 
                     child: const Icon(
@@ -458,9 +403,7 @@ class _CardPaymentScreenState
 
                       _nameController.text.trim().isEmpty
                           ? 'YOUR NAME'
-                          : _nameController.text
-                              .trim()
-                              .toUpperCase(),
+                          : _nameController.text.trim().toUpperCase(),
                     ),
                   ),
 
@@ -484,8 +427,7 @@ class _CardPaymentScreenState
 
   Widget _cardLabel(String title, String value) {
     return Column(
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
 
       children: [
         Text(
@@ -514,9 +456,7 @@ class _CardPaymentScreenState
           style: const TextStyle(
             fontFamily: 'KitabiLora',
 
-            fontFamilyFallback: [
-              'KitabiPlexArabic',
-            ],
+            fontFamilyFallback: ['KitabiPlexArabic'],
 
             color: _paper,
 
@@ -535,18 +475,13 @@ class _CardPaymentScreenState
 
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [
-            Color(0xFFF0D49B),
-            Color(0xFFC5A064),
-          ],
+          colors: [Color(0xFFF0D49B), Color(0xFFC5A064)],
         ),
 
         borderRadius: BorderRadius.circular(6),
       ),
 
-      child: const CustomPaint(
-        painter: _CardChipPainter(),
-      ),
+      child: const CustomPaint(painter: _CardChipPainter()),
     );
   }
 
@@ -554,19 +489,16 @@ class _CardPaymentScreenState
 
   Widget _buildPaymentForm() {
     return Column(
-      crossAxisAlignment:
-          CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
 
       children: [
         Text(
           tr('معلومات الدفع', 'Payment details'),
 
           style: TextStyle(
-            fontFamily:
-                KitabiTypography.headingFamily,
+            fontFamily: KitabiTypography.headingFamily,
 
-            fontFamilyFallback:
-                KitabiTypography.headingFallback,
+            fontFamilyFallback: KitabiTypography.headingFallback,
 
             color: AppColors.darkBurgundy,
 
@@ -579,23 +511,16 @@ class _CardPaymentScreenState
         const SizedBox(height: 18),
 
         _buildField(
-          label: tr(
-            'اسم صاحب البطاقة',
-            'Cardholder name',
-          ),
+          label: tr('اسم صاحب البطاقة', 'Cardholder name'),
 
-          hint: tr(
-            'الاسم على البطاقة',
-            'Name on card',
-          ),
+          hint: tr('الاسم على البطاقة', 'Name on card'),
 
           controller: _nameController,
 
           icon: Icons.person_outline,
 
           validator: (value) {
-            if (value == null ||
-                value.trim().isEmpty) {
+            if (value == null || value.trim().isEmpty) {
               return AppStrings.requiredField;
             }
 
@@ -606,10 +531,7 @@ class _CardPaymentScreenState
         const SizedBox(height: 14),
 
         _buildField(
-          label: tr(
-            'رقم البطاقة',
-            'Card number',
-          ),
+          label: tr('رقم البطاقة', 'Card number'),
 
           hint: '0000 0000 0000 0000',
 
@@ -622,19 +544,13 @@ class _CardPaymentScreenState
           numeric: true,
 
           formatters: [
-            FilteringTextInputFormatter.allow(
-              RegExp(r'[0-9٠-٩۰-۹ ]'),
-            ),
+            FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩۰-۹ ]')),
             LengthLimitingTextInputFormatter(23),
           ],
 
           validator: (value) {
-            if (_cardNumber.length < 13 ||
-                _cardNumber.length > 19) {
-              return tr(
-                'رقم بطاقة غير صالح',
-                'Invalid card number',
-              );
+            if (_cardNumber.length < 13 || _cardNumber.length > 19) {
+              return tr('رقم بطاقة غير صالح', 'Invalid card number');
             }
 
             return null;
@@ -644,16 +560,12 @@ class _CardPaymentScreenState
         const SizedBox(height: 14),
 
         Row(
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.start,
 
           children: [
             Expanded(
               child: _buildField(
-                label: tr(
-                  'تاريخ الانتهاء',
-                  'Expiry date',
-                ),
+                label: tr('تاريخ الانتهاء', 'Expiry date'),
 
                 hint: 'MM/YY',
 
@@ -661,30 +573,20 @@ class _CardPaymentScreenState
 
                 icon: Icons.calendar_today_outlined,
 
-                keyboardType:
-                    TextInputType.datetime,
+                keyboardType: TextInputType.datetime,
 
                 numeric: true,
 
                 formatters: [
-                  FilteringTextInputFormatter.allow(
-                    RegExp(r'[0-9٠-٩۰-۹/]'),
-                  ),
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩۰-۹/]')),
                   LengthLimitingTextInputFormatter(5),
                 ],
 
                 validator: (value) {
-                  final date = _normalizeDigits(
-                    value?.trim() ?? '',
-                  );
+                  final date = _normalizeDigits(value?.trim() ?? '');
 
-                  if (!RegExp(
-                    r'^(0[1-9]|1[0-2])/\d{2}$',
-                  ).hasMatch(date)) {
-                    return tr(
-                      'تاريخ غير صالح',
-                      'Invalid date',
-                    );
+                  if (!RegExp(r'^(0[1-9]|1[0-2])/\d{2}$').hasMatch(date)) {
+                    return tr('تاريخ غير صالح', 'Invalid date');
                   }
 
                   return null;
@@ -704,32 +606,22 @@ class _CardPaymentScreenState
 
                 icon: Icons.lock_outline,
 
-                keyboardType:
-                    TextInputType.number,
+                keyboardType: TextInputType.number,
 
                 numeric: true,
 
                 obscure: true,
 
                 formatters: [
-                  FilteringTextInputFormatter.allow(
-                    RegExp(r'[0-9٠-٩۰-۹]'),
-                  ),
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩۰-۹]')),
                   LengthLimitingTextInputFormatter(4),
                 ],
 
                 validator: (value) {
-                  final cvv = _normalizeDigits(
-                    value ?? '',
-                  );
+                  final cvv = _normalizeDigits(value ?? '');
 
-                  if (!RegExp(
-                    r'^\d{3,4}$',
-                  ).hasMatch(cvv)) {
-                    return tr(
-                      'رمز غير صالح',
-                      'Invalid code',
-                    );
+                  if (!RegExp(r'^\d{3,4}$').hasMatch(cvv)) {
+                    return tr('رمز غير صالح', 'Invalid code');
                   }
 
                   return null;
@@ -741,22 +633,16 @@ class _CardPaymentScreenState
 
         const SizedBox(height: 24),
 
-        const Divider(
-          color: AppColors.border,
-        ),
+        const Divider(color: AppColors.border),
 
         const SizedBox(height: 12),
 
         Row(
-          mainAxisAlignment:
-              MainAxisAlignment.spaceBetween,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
           children: [
             Text(
-              tr(
-                'المبلغ المطلوب',
-                'Total to pay',
-              ),
+              tr('المبلغ المطلوب', 'Total to pay'),
 
               style: const TextStyle(
                 fontSize: 16,
@@ -787,13 +673,10 @@ class _CardPaymentScreenState
           height: 54,
 
           child: ElevatedButton(
-            onPressed: _isLoading
-                ? null
-                : _submitPayment,
+            onPressed: _isLoading ? null : _submitPayment,
 
             style: ElevatedButton.styleFrom(
-              backgroundColor:
-                  const Color(0xFF69282B),
+              backgroundColor: const Color(0xFF69282B),
 
               foregroundColor: _paper,
 
@@ -807,31 +690,20 @@ class _CardPaymentScreenState
                     width: 23,
                     height: 23,
 
-                    child:
-                        CircularProgressIndicator(
+                    child: CircularProgressIndicator(
                       strokeWidth: 2,
                       color: _paper,
                     ),
                   )
                 : Row(
-                    mainAxisAlignment:
-                        MainAxisAlignment.center,
+                    mainAxisAlignment: MainAxisAlignment.center,
 
                     children: [
-                      const Icon(
-                        Icons.credit_card_outlined,
-
-                        size: 21,
-                      ),
+                      const Icon(Icons.credit_card_outlined, size: 21),
 
                       const SizedBox(width: 9),
 
-                      Text(
-                        tr(
-                          'ادفع الآن',
-                          'Pay now',
-                        ),
-                      ),
+                      Text(tr('ادفع الآن', 'Pay now')),
                     ],
                   ),
           ),
@@ -847,11 +719,7 @@ class _CardPaymentScreenState
 
           textAlign: TextAlign.center,
 
-          style: const TextStyle(
-            color: AppColors.textSecondary,
-
-            fontSize: 11,
-          ),
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
         ),
       ],
     );
@@ -866,8 +734,7 @@ class _CardPaymentScreenState
     required IconData icon,
     required String? Function(String?) validator,
 
-    TextInputType keyboardType =
-        TextInputType.text,
+    TextInputType keyboardType = TextInputType.text,
 
     List<TextInputFormatter>? formatters,
 
@@ -877,14 +744,11 @@ class _CardPaymentScreenState
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
 
-      borderSide: const BorderSide(
-        color: Color(0xFFE0CFB8),
-      ),
+      borderSide: const BorderSide(color: Color(0xFFE0CFB8)),
     );
 
     return Column(
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
 
       children: [
         Text(
@@ -916,9 +780,7 @@ class _CardPaymentScreenState
 
           inputFormatters: formatters,
 
-          textDirection: numeric
-              ? TextDirection.ltr
-              : AppStrings.textDirection,
+          textDirection: numeric ? TextDirection.ltr : AppStrings.textDirection,
 
           validator: validator,
 
@@ -931,16 +793,9 @@ class _CardPaymentScreenState
 
             fillColor: _fieldColor,
 
-            prefixIcon: Icon(
-              icon,
+            prefixIcon: Icon(icon, color: const Color(0xFFA35C60), size: 20),
 
-              color: const Color(0xFFA35C60),
-
-              size: 20,
-            ),
-
-            contentPadding:
-                const EdgeInsets.symmetric(
+            contentPadding: const EdgeInsets.symmetric(
               horizontal: 12,
               vertical: 14,
             ),
@@ -963,30 +818,16 @@ class _CardPaymentScreenState
 
   // ================= PAYMENT RESULT =================
 
-  Future<void> _showPaymentResult(
-    CardPaymentResult result,
-  ) async {
+  Future<void> _showPaymentResult(CardPaymentResult result) async {
+    final success = result == CardPaymentResult.success;
 
-    final success =
-        result == CardPaymentResult.success;
-
-    final insufficient =
-        result == CardPaymentResult.insufficientFunds;
+    final insufficient = result == CardPaymentResult.insufficientFunds;
 
     final title = success
-        ? tr(
-            'تم الدفع بنجاح',
-            'Payment successful',
-          )
+        ? tr('تم الدفع بنجاح', 'Payment successful')
         : insufficient
-            ? tr(
-                'الرصيد غير كافٍ',
-                'Insufficient funds',
-              )
-            : tr(
-                'تم رفض الدفع',
-                'Payment declined',
-              );
+        ? tr('الرصيد غير كافٍ', 'Insufficient funds')
+        : tr('تم رفض الدفع', 'Payment declined');
 
     final description = success
         ? tr(
@@ -994,14 +835,14 @@ class _CardPaymentScreenState
             'Your test payment was successful.',
           )
         : insufficient
-            ? tr(
-                'الرصيد المتاح لا يكفي لإتمام الدفع.',
-                'The available balance is insufficient.',
-              )
-            : tr(
-                'يرجى التحقق من البطاقة والمحاولة مجدداً.',
-                'Check your card and try again.',
-              );
+        ? tr(
+            'الرصيد المتاح لا يكفي لإتمام الدفع.',
+            'The available balance is insufficient.',
+          )
+        : tr(
+            'يرجى التحقق من البطاقة والمحاولة مجدداً.',
+            'Check your card and try again.',
+          );
 
     await showDialog<void>(
       context: context,
@@ -1016,8 +857,7 @@ class _CardPaymentScreenState
             backgroundColor: _paper,
 
             shape: RoundedRectangleBorder(
-              borderRadius:
-                  BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(22),
             ),
 
             content: Column(
@@ -1026,48 +866,35 @@ class _CardPaymentScreenState
               children: [
                 if (success)
                   TweenAnimationBuilder<double>(
-                    tween: Tween<double>(
-                      begin: 0.7,
-                      end: 1,
-                    ),
+                    tween: Tween<double>(begin: 0.7, end: 1),
 
-                    duration: const Duration(
-                      milliseconds: 350,
-                    ),
+                    duration: const Duration(milliseconds: 350),
 
                     curve: Curves.easeOutBack,
 
                     builder: (context, value, child) {
-                      return Transform.scale(
-                        scale: value,
-
-                        child: child,
-                      );
+                      return Transform.scale(scale: value, child: child);
                     },
 
                     child: Transform.rotate(
                       angle: -0.10,
 
                       child: Container(
-                        padding:
-                            const EdgeInsets.symmetric(
+                        padding: const EdgeInsets.symmetric(
                           horizontal: 25,
                           vertical: 12,
                         ),
 
                         decoration: BoxDecoration(
-                          color:
-                              const Color(0xFFEEDAB0),
+                          color: const Color(0xFFEEDAB0),
 
                           border: Border.all(
-                            color:
-                                const Color(0xFFA47A32),
+                            color: const Color(0xFFA47A32),
 
                             width: 2,
                           ),
 
-                          borderRadius:
-                              BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(6),
                         ),
 
                         child: Text(
@@ -1105,11 +932,9 @@ class _CardPaymentScreenState
                   style: TextStyle(
                     color: AppColors.darkBurgundy,
 
-                    fontFamily:
-                        KitabiTypography.headingFamily,
+                    fontFamily: KitabiTypography.headingFamily,
 
-                    fontFamilyFallback:
-                        KitabiTypography.headingFallback,
+                    fontFamilyFallback: KitabiTypography.headingFallback,
 
                     fontSize: 23,
 
@@ -1124,9 +949,7 @@ class _CardPaymentScreenState
 
                   textAlign: TextAlign.center,
 
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                  ),
+                  style: const TextStyle(color: AppColors.textSecondary),
                 ),
 
                 const SizedBox(height: 22),
@@ -1142,10 +965,7 @@ class _CardPaymentScreenState
                     child: Text(
                       success
                           ? tr('متابعة', 'Continue')
-                          : tr(
-                              'حاول مجدداً',
-                              'Try again',
-                            ),
+                          : tr('حاول مجدداً', 'Try again'),
                     ),
                   ),
                 ),
@@ -1178,15 +998,12 @@ class _CardChipPainter extends CustomPainter {
       ..lineTo(w * 0.32, h * 0.30)
       ..lineTo(w * 0.68, h * 0.30)
       ..lineTo(w * 0.68, 0)
-
       ..moveTo(w * 0.32, h)
       ..lineTo(w * 0.32, h * 0.70)
       ..lineTo(w * 0.68, h * 0.70)
       ..lineTo(w * 0.68, h)
-
       ..moveTo(0, h * 0.50)
       ..lineTo(w, h * 0.50)
-
       ..moveTo(w * 0.50, h * 0.30)
       ..lineTo(w * 0.50, h * 0.70);
 
@@ -1194,7 +1011,5 @@ class _CardChipPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(
-    covariant _CardChipPainter oldDelegate,
-  ) => false;
+  bool shouldRepaint(covariant _CardChipPainter oldDelegate) => false;
 }

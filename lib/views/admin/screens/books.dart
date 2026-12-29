@@ -32,26 +32,16 @@ class _BooksState extends State<BooksScreen> {
   void initState() {
     super.initState();
 
-    _service = AdminBookService(
-      Get.find<ApiService>(),
-    );
+    _service = AdminBookService(Get.find<ApiService>());
   }
-
- 
 
   String _errorMessage(DioException error) {
     switch (error.response?.statusCode) {
       case 401:
-        return tr(
-          'انتهت جلسة تسجيل الدخول',
-          'Your session has expired',
-        );
+        return tr('انتهت جلسة تسجيل الدخول', 'Your session has expired');
 
       case 403:
-        return tr(
-          'ليس لديك صلاحية',
-          'Permission denied',
-        );
+        return tr('ليس لديك صلاحية', 'Permission denied');
 
       case 409:
         return tr(
@@ -61,19 +51,14 @@ class _BooksState extends State<BooksScreen> {
 
       case 422:
         return tr(
-          'تحقق من البيانات المدخلة وحجم الصورة',
-          'Check entered data and image size',
+          'تحقق من البيانات والسعر والكمية المحجوزة وحجم الصورة',
+          'Check data, price, reserved quantity and image size',
         );
 
       default:
-        return tr(
-          'تعذر تنفيذ العملية',
-          'Operation failed',
-        );
+        return tr('تعذر تنفيذ العملية', 'Operation failed');
     }
   }
-
-  
 
   Future<void> _perform(
     Future<void> Function() action,
@@ -96,10 +81,7 @@ class _BooksState extends State<BooksScreen> {
         if (mounted) {
           toast(
             context,
-            tr(
-              'تم الحفظ ولكن تعذر تحديث العرض',
-              'Saved, but refresh failed',
-            ),
+            tr('تم الحفظ ولكن تعذر تحديث العرض', 'Saved, but refresh failed'),
           );
         }
       }
@@ -109,13 +91,7 @@ class _BooksState extends State<BooksScreen> {
       }
     } catch (_) {
       if (mounted) {
-        toast(
-          context,
-          tr(
-            'حدث خطأ غير متوقع',
-            'Unexpected error',
-          ),
-        );
+        toast(context, tr('حدث خطأ غير متوقع', 'Unexpected error'));
       }
     } finally {
       if (mounted) {
@@ -124,16 +100,9 @@ class _BooksState extends State<BooksScreen> {
     }
   }
 
-  
-
   Future<void> _refresh() async {
-    await _perform(
-      () async {},
-      tr('تم تحديث الكتب', 'Books refreshed'),
-    );
+    await _perform(() async {}, tr('تم تحديث الكتب', 'Books refreshed'));
   }
-
-  
 
   Widget _field({
     required String label,
@@ -164,16 +133,12 @@ class _BooksState extends State<BooksScreen> {
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
 
-            borderSide: const BorderSide(
-              color: AppColors.border,
-            ),
+            borderSide: const BorderSide(color: AppColors.border),
           ),
         ),
       ),
     );
   }
-
-  
 
   Future<void> _edit([BookModel? book]) async {
     if (_busy) return;
@@ -188,8 +153,7 @@ class _BooksState extends State<BooksScreen> {
     String name = book?.name ?? '';
     String author = book?.author ?? '';
 
-    int categoryId =
-        book?.categoryId ?? store.categories.first.id;
+    int categoryId = book?.categoryId ?? store.categories.first.id;
 
     String quantity = book?.quantity.toString() ?? '1';
     String pages = book?.pages?.toString() ?? '';
@@ -208,10 +172,7 @@ class _BooksState extends State<BooksScreen> {
       }
 
       if (value.trim().length > 255) {
-        return tr(
-          'النص طويل جداً',
-          'Text is too long',
-        );
+        return tr('النص طويل جداً', 'Text is too long');
       }
 
       return null;
@@ -227,12 +188,7 @@ class _BooksState extends State<BooksScreen> {
               try {
                 final file = await FilePicker.pickFile(
                   type: FileType.custom,
-                  allowedExtensions: [
-                    'jpg',
-                    'jpeg',
-                    'png',
-                    'webp',
-                  ],
+                  allowedExtensions: ['jpg', 'jpeg', 'png', 'webp'],
                 );
 
                 if (file == null) return;
@@ -283,23 +239,18 @@ class _BooksState extends State<BooksScreen> {
                     color: AppColors.surface,
                     borderRadius: BorderRadius.circular(14),
 
-                    border: Border.all(
-                      color: AppColors.border,
-                    ),
+                    border: Border.all(color: AppColors.border),
                   ),
 
                   child: imageBytes != null
-                      ? Image.memory(
-                          imageBytes!,
-                          fit: BoxFit.contain,
-                        )
+                      ? Image.memory(imageBytes!, fit: BoxFit.contain)
                       : book != null
-                          ? BookCover(book: book)
-                          : const Icon(
-                              Icons.add_photo_alternate_outlined,
-                              size: 55,
-                              color: AppColors.primary,
-                            ),
+                      ? BookCover(book: book)
+                      : const Icon(
+                          Icons.add_photo_alternate_outlined,
+                          size: 55,
+                          color: AppColors.primary,
+                        ),
                 ),
 
                 const SizedBox(height: 12),
@@ -307,13 +258,9 @@ class _BooksState extends State<BooksScreen> {
                 OutlinedButton.icon(
                   onPressed: pickImage,
 
-                  icon: const Icon(
-                    Icons.upload_outlined,
-                  ),
+                  icon: const Icon(Icons.upload_outlined),
 
-                  label: Text(
-                    tr('اختيار الغلاف', 'Choose Cover'),
-                  ),
+                  label: Text(tr('اختيار الغلاف', 'Choose Cover')),
                 ),
 
                 const SizedBox(height: 8),
@@ -363,16 +310,11 @@ class _BooksState extends State<BooksScreen> {
                   initialValue: categoryId,
                   isExpanded: true,
 
-                  decoration: InputDecoration(
-                    labelText: AppStrings.category,
-                  ),
+                  decoration: InputDecoration(labelText: AppStrings.category),
 
                   items: [
                     for (final c in store.categories)
-                      DropdownMenuItem(
-                        value: c.id,
-                        child: Text(c.name),
-                      ),
+                      DropdownMenuItem(value: c.id, child: Text(c.name)),
                   ],
 
                   onChanged: (value) {
@@ -391,16 +333,22 @@ class _BooksState extends State<BooksScreen> {
                   onChanged: (v) => quantity = v,
 
                   validator: (v) {
-                    final n = int.tryParse(
-                      (v ?? '').trim(),
-                    );
+                    final n = int.tryParse((v ?? '').trim());
 
-                    return n == null || n < 0
-                        ? tr(
-                            'كمية غير صالحة',
-                            'Invalid quantity',
-                          )
-                        : null;
+                    if (n == null || n < 0) {
+                      return tr('كمية غير صالحة', 'Invalid quantity');
+                    }
+
+                    final reserved = book?.reservedQuantity ?? 0;
+
+                    if (n < reserved) {
+                      return tr(
+                        'لا يمكن أن تقل الكمية عن الكمية المحجوزة ($reserved)',
+                        'Quantity cannot be less than reserved quantity ($reserved)',
+                      );
+                    }
+
+                    return null;
                   },
                 ),
 
@@ -418,10 +366,7 @@ class _BooksState extends State<BooksScreen> {
                     final n = int.tryParse(v.trim());
 
                     return n == null || n < 1
-                        ? tr(
-                            'عدد صفحات غير صالح',
-                            'Invalid page count',
-                          )
+                        ? tr('عدد صفحات غير صالح', 'Invalid page count')
                         : null;
                   },
                 ),
@@ -430,24 +375,19 @@ class _BooksState extends State<BooksScreen> {
                   label: AppStrings.price,
                   value: book?.price.toString() ?? '',
 
-                  keyboardType:
-                      const TextInputType.numberWithOptions(
+                  keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
 
                   onChanged: (v) => price = v,
 
                   validator: (v) {
-                    final n = double.tryParse(
-                      (v ?? '').trim(),
-                    );
+                    final n = double.tryParse((v ?? '').trim());
 
-                    return n == null ||
-                            !n.isFinite ||
-                            n < 0
+                    return n == null || !n.isFinite || n < 0.01
                         ? tr(
-                            'سعر غير صالح',
-                            'Invalid price',
+                            'يجب ألا يقل السعر عن 0.01',
+                            'Price must be at least 0.01',
                           )
                         : null;
                   },
@@ -479,8 +419,7 @@ class _BooksState extends State<BooksScreen> {
               lines: 4,
             );
 
-            final wide =
-                MediaQuery.sizeOf(dialogContext).width > 850;
+            final wide = MediaQuery.sizeOf(dialogContext).width > 850;
 
             return Directionality(
               textDirection: AppStrings.textDirection,
@@ -493,9 +432,7 @@ class _BooksState extends State<BooksScreen> {
                 ),
 
                 title: Text(
-                  book == null
-                      ? AppStrings.addBook
-                      : AppStrings.editBook,
+                  book == null ? AppStrings.addBook : AppStrings.editBook,
 
                   style: const TextStyle(
                     color: AppColors.primary,
@@ -516,20 +453,14 @@ class _BooksState extends State<BooksScreen> {
                         children: [
                           if (wide)
                             Row(
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.start,
 
                               children: [
-                                SizedBox(
-                                  width: 180,
-                                  child: coverPanel,
-                                ),
+                                SizedBox(width: 180, child: coverPanel),
 
                                 const SizedBox(width: 24),
 
-                                Expanded(
-                                  child: detailsPanel,
-                                ),
+                                Expanded(child: detailsPanel),
                               ],
                             )
                           else ...[
@@ -538,16 +469,13 @@ class _BooksState extends State<BooksScreen> {
                             detailsPanel,
                           ],
 
-                          const Divider(
-                            color: AppColors.border,
-                          ),
+                          const Divider(color: AppColors.border),
 
                           const SizedBox(height: 14),
 
                           if (wide)
                             Row(
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.start,
 
                               children: [
                                 Expanded(child: arField),
@@ -568,10 +496,7 @@ class _BooksState extends State<BooksScreen> {
                 actions: [
                   OutlinedButton(
                     onPressed: () {
-                      Navigator.pop(
-                        dialogContext,
-                        false,
-                      );
+                      Navigator.pop(dialogContext, false);
                     },
 
                     child: Text(AppStrings.cancel),
@@ -580,10 +505,7 @@ class _BooksState extends State<BooksScreen> {
                   ElevatedButton.icon(
                     onPressed: () {
                       if (formKey.currentState!.validate()) {
-                        Navigator.pop(
-                          dialogContext,
-                          true,
-                        );
+                        Navigator.pop(dialogContext, true);
                       }
                     },
 
@@ -606,9 +528,7 @@ class _BooksState extends State<BooksScreen> {
       'category_id': categoryId,
       'quantity': int.parse(quantity.trim()),
 
-      'pages': pages.trim().isEmpty
-          ? null
-          : int.parse(pages.trim()),
+      'pages': pages.trim().isEmpty ? null : int.parse(pages.trim()),
 
       'price': double.parse(price.trim()),
 
@@ -629,10 +549,7 @@ class _BooksState extends State<BooksScreen> {
           imageName: imageName,
         ),
 
-        tr(
-          'تمت إضافة الكتاب بنجاح',
-          'Book added successfully',
-        ),
+        tr('تمت إضافة الكتاب بنجاح', 'Book added successfully'),
       );
     } else {
       await _perform(
@@ -643,37 +560,24 @@ class _BooksState extends State<BooksScreen> {
           imageName: imageName,
         ),
 
-        tr(
-          'تم تعديل الكتاب بنجاح',
-          'Book updated successfully',
-        ),
+        tr('تم تعديل الكتاب بنجاح', 'Book updated successfully'),
       );
     }
   }
 
-  
-
   Future<void> _delete(BookModel book) async {
     if (_busy) return;
 
-    final confirmed = await confirmDelete(
-      context,
-      book.name,
-    );
+    final confirmed = await confirmDelete(context, book.name);
 
     if (!mounted || !confirmed) return;
 
     await _perform(
       () => _service.deleteBook(book.id),
 
-      tr(
-        'تم حذف الكتاب بنجاح',
-        'Book deleted successfully',
-      ),
+      tr('تم حذف الكتاب بنجاح', 'Book deleted successfully'),
     );
   }
-
-  
 
   Widget _bookCard(BookModel book) {
     return Card(
@@ -684,9 +588,7 @@ class _BooksState extends State<BooksScreen> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
 
-        side: const BorderSide(
-          color: AppColors.border,
-        ),
+        side: const BorderSide(color: AppColors.border),
       ),
 
       child: Padding(
@@ -697,23 +599,16 @@ class _BooksState extends State<BooksScreen> {
 
           children: [
             Row(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
 
               children: [
-                SizedBox(
-                  width: 85,
-                  height: 120,
-
-                  child: BookCover(book: book),
-                ),
+                SizedBox(width: 85, height: 120, child: BookCover(book: book)),
 
                 const SizedBox(width: 16),
 
                 Expanded(
                   child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
 
                     children: [
                       Text(
@@ -731,17 +626,12 @@ class _BooksState extends State<BooksScreen> {
                       Text(
                         book.author,
 
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                        ),
+                        style: const TextStyle(color: AppColors.textSecondary),
                       ),
 
                       const SizedBox(height: 9),
 
-                      tag(
-                        book.category.name,
-                        AppColors.primary,
-                      ),
+                      tag(book.category.name, AppColors.primary),
 
                       const SizedBox(height: 8),
 
@@ -769,9 +659,7 @@ class _BooksState extends State<BooksScreen> {
 
             const SizedBox(height: 14),
 
-            const Divider(
-              color: AppColors.border,
-            ),
+            const Divider(color: AppColors.border),
 
             Wrap(
               spacing: 16,
@@ -788,13 +676,9 @@ class _BooksState extends State<BooksScreen> {
                   ),
                 ),
 
-                Text(
-                  '${AppStrings.quantity}: ${book.quantity}',
-                ),
+                Text('${AppStrings.quantity}: ${book.quantity}'),
 
-                Text(
-                  '${AppStrings.pages}: ${book.pagesLabel}',
-                ),
+                Text('${AppStrings.pages}: ${book.pagesLabel}'),
               ],
             ),
 
@@ -806,8 +690,7 @@ class _BooksState extends State<BooksScreen> {
               children: [
                 IconButton(
                   tooltip: AppStrings.edit,
-                  onPressed:
-                      _busy ? null : () => _edit(book),
+                  onPressed: _busy ? null : () => _edit(book),
 
                   icon: const Icon(
                     Icons.edit_outlined,
@@ -817,8 +700,7 @@ class _BooksState extends State<BooksScreen> {
 
                 IconButton(
                   tooltip: AppStrings.delete,
-                  onPressed:
-                      _busy ? null : () => _delete(book),
+                  onPressed: _busy ? null : () => _delete(book),
 
                   icon: const Icon(
                     Icons.delete_outline,
@@ -833,26 +715,20 @@ class _BooksState extends State<BooksScreen> {
     );
   }
 
- 
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: store,
 
       builder: (context, child) {
-        final selected = store.categories.any(
-          (c) => c.id == category,
-        )
+        final selected = store.categories.any((c) => c.id == category)
             ? category
             : 0;
 
         final q = query.trim().toLowerCase();
 
         final shown = store.books.where((book) {
-          final categoryMatch =
-              selected == 0 ||
-              book.categoryId == selected;
+          final categoryMatch = selected == 0 || book.categoryId == selected;
 
           final searchMatch =
               book.name.toLowerCase().contains(q) ||
@@ -881,10 +757,7 @@ class _BooksState extends State<BooksScreen> {
                 tooltip: tr('تحديث', 'Refresh'),
                 onPressed: _busy ? null : _refresh,
 
-                icon: const Icon(
-                  Icons.refresh,
-                  color: AppColors.primary,
-                ),
+                icon: const Icon(Icons.refresh, color: AppColors.primary),
               ),
 
               const SizedBox(width: 8),
@@ -940,36 +813,23 @@ class _BooksState extends State<BooksScreen> {
             ],
           ),
 
-          if (_busy)
-            const LinearProgressIndicator(
-              color: AppColors.primary,
-            ),
+          if (_busy) const LinearProgressIndicator(color: AppColors.primary),
 
           if (shown.isEmpty)
             Padding(
               padding: const EdgeInsets.all(40),
 
-              child: Center(
-                child: Text(
-                  tr(
-                    'لا توجد كتب',
-                    'No books found',
-                  ),
-                ),
-              ),
+              child: Center(child: Text(tr('لا توجد كتب', 'No books found'))),
             ),
 
           LayoutBuilder(
             builder: (context, constraints) {
-              final columns =
-                  constraints.maxWidth >= 900 ? 2 : 1;
+              final columns = constraints.maxWidth >= 900 ? 2 : 1;
 
               const spacing = 18.0;
 
               final width =
-                  (constraints.maxWidth -
-                          (columns - 1) * spacing) /
-                      columns;
+                  (constraints.maxWidth - (columns - 1) * spacing) / columns;
 
               return Wrap(
                 spacing: spacing,

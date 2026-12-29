@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import 'package:library_app/core/theme/app_strings.dart';
 import 'package:library_app/core/network/api_service.dart';
 
 import 'package:library_app/services/catalog_service.dart';
@@ -17,8 +16,6 @@ import 'package:library_app/models/user_model.dart';
 class Store extends ChangeNotifier {
   static const int lowStock = 5;
 
- 
-
   final List<BookModel> books = [];
 
   final List<CategoryModel> categories = [];
@@ -26,14 +23,6 @@ class Store extends ChangeNotifier {
   final List<UserModel> users = [];
 
   final List<OrderModel> orders = [];
-
-  
-
-  String _tr(String ar, String en) {
-    return AppStrings.isArabic ? ar : en;
-  }
-
-  
 
   Future<void> loadCatalog() async {
     final catalogService = CatalogService(Get.find<ApiService>());
@@ -56,28 +45,20 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
-  
-
   Future<OrdersPage> loadOrdersPage({int page = 1}) async {
     final orderService = OrderService(Get.find<ApiService>());
 
     return await orderService.getOrdersPage(page: page);
   }
 
-  
-
   void update([VoidCallback? change]) {
     change?.call();
     notifyListeners();
   }
 
-  
-
   int nextId(Iterable<int> ids) {
     return ids.fold<int>(0, max) + 1;
   }
-
-  
 
   UserModel? user(int? id) {
     for (final u in users) {
@@ -89,8 +70,6 @@ class Store extends ChangeNotifier {
     return null;
   }
 
-  
-
   BookModel? findBook(int id) {
     for (final b in books) {
       if (b.id == id) {
@@ -100,25 +79,6 @@ class Store extends ChangeNotifier {
 
     return null;
   }
-
-  
-
-  BookModel _withQuantity(BookModel book, int quantity) {
-    return BookModel(
-      id: book.id,
-      name: book.name,
-      author: book.author,
-      category: book.category,
-      quantity: quantity,
-      pages: book.pages,
-      price: book.price,
-      descriptionAr: book.descriptionAr,
-      descriptionEn: book.descriptionEn,
-      image: book.image,
-    );
-  }
-
-  
 
   Map<BookModel, int> borrowed([Iterable<OrderModel>? from]) {
     final quantities = <int, int>{};
@@ -147,8 +107,6 @@ class Store extends ChangeNotifier {
     };
   }
 
-  
-
   bool deleteBook(BookModel b) {
     final usedInOrders = orders.any(
       (o) => o.items.any((i) => i.book.id == b.id),
@@ -165,8 +123,6 @@ class Store extends ChangeNotifier {
     return true;
   }
 
-
-
   bool deleteCategory(CategoryModel c) {
     final hasBooks = books.any((b) => b.categoryId == c.id);
 
@@ -181,83 +137,30 @@ class Store extends ChangeNotifier {
     return true;
   }
 
-  
+  Future<OrderModel> setStatus(OrderModel order, OrderStatus status) async {
+    final orderId = order.id;
 
-  String? setStatus(OrderModel order, OrderStatus status) {
-    final index = orders.indexWhere((o) => o.id == order.id);
-
-    if (index == -1) {
-      return _tr('الطلب غير موجود', 'Order not found');
+    if (orderId == null) {
+      throw StateError('Order ID is missing');
     }
 
-    final current = orders[index];
+    final orderService = OrderService(Get.find<ApiService>());
 
-    if (current.status == status) {
-      return null;
+    final updatedOrder = await orderService.updateOrderStatus(
+      orderId: orderId,
+      status: status,
+    );
+
+    final index = orders.indexWhere((o) => o.id == orderId);
+
+    if (index != -1) {
+      orders[index] = updatedOrder;
     }
 
-    if (current.status != OrderStatus.preparing) {
-      return _tr(
-        'لا يمكن تغيير حالة هذا الطلب',
-        'Cannot change this order status',
-      );
-    }
+    notifyListeners();
 
-    if (status != OrderStatus.sent && status != OrderStatus.cancelled) {
-      return _tr('حالة الطلب غير مسموحة', 'Invalid order status');
-    }
-
-    final needed = <int, int>{};
-
-    if (status == OrderStatus.sent) {
-      if (!current.canBeSent) {
-        return _tr('يجب دفع قيمة الطلب أولاً', 'The order must be paid first');
-      }
-
-      for (final i in current.items) {
-        final id = i.book.id;
-
-        needed[id] = (needed[id] ?? 0) + i.quantity;
-      }
-
-      for (final e in needed.entries) {
-        final book = findBook(e.key);
-
-        if (book == null || book.quantity < e.value) {
-          return AppStrings.insufficientQuantity;
-        }
-      }
-    }
-
-    update(() {
-      if (status == OrderStatus.sent) {
-        for (final e in needed.entries) {
-          final bookIndex = books.indexWhere((b) => b.id == e.key);
-
-          final book = books[bookIndex];
-
-          books[bookIndex] = _withQuantity(book, book.quantity - e.value);
-        }
-      }
-
-      orders[index] = OrderModel(
-        id: current.id,
-        userId: current.userId,
-        userName: current.userName,
-        userMobile: current.userMobile,
-        items: current.items,
-        orderDate: current.orderDate,
-        location: current.location,
-        paymentMethod: current.paymentMethod,
-        status: status,
-        paymentStatus: current.paymentStatus,
-      );
-    });
-
-    return null;
+    return updatedOrder;
   }
 }
-
-
 
 final store = Store();

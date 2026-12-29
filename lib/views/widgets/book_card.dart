@@ -108,7 +108,7 @@ class BookCard extends StatelessWidget {
                   ),
 
                   Text(
-                    '${book.quantity} ${AppStrings.copies}',
+                    '${book.availableQuantity} ${AppStrings.copies}',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],

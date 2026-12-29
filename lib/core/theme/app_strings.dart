@@ -501,4 +501,14 @@ class AppStrings {
 
   static String get browseAsGuest =>
       isArabic ? 'تصفّح المكتبة كزائر' : 'Browse as a guest';
+
+  static String get telegramLinkHint => isArabic
+    ? 'لاستلام الرمز عبر تلغرام، اربط رقمك أولاً.'
+    : 'Link your number first to receive codes via Telegram.';
+    
+  static String get linkTelegram => isArabic ? 'ربط تلغرام' : 'Link Telegram';
+
+  static String get telegramOpenError =>
+      isArabic ? 'تعذر فتح تلغرام' : 'Could not open Telegram';
+
 }

@@ -113,7 +113,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
     for (final item in widget.cartItems) {
       if (item.quantity <= 0 ||
-          item.quantity > item.book.quantity) {
+          item.quantity > item.book.availableQuantity) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(

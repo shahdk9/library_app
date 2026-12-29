@@ -21,8 +21,6 @@ class OrderService {
 
   OrderService(this._apiService);
 
-  
-
   Future<OrderModel> createOrder(OrderModel order) async {
     final response = await _apiService.dio.post<Map<String, dynamic>>(
       ApiConstants.borrowRequests,
@@ -48,8 +46,6 @@ class OrderService {
 
     return OrderModel.fromJson(Map<String, dynamic>.from(data['data'] as Map));
   }
-
-  
 
   Future<List<OrderModel>> getOrders() async {
     final List<OrderModel> orders = [];
@@ -109,5 +105,23 @@ class OrderService {
       currentPage: (meta['current_page'] as num).toInt(),
       lastPage: (meta['last_page'] as num).toInt(),
     );
+  }
+
+  Future<OrderModel> updateOrderStatus({
+    required int orderId,
+    required OrderStatus status,
+  }) async {
+    final response = await _apiService.dio.patch<Map<String, dynamic>>(
+      ApiConstants.borrowRequestStatus(orderId),
+      data: {'status': status.name},
+    );
+
+    final data = response.data;
+
+    if (data == null) {
+      throw const FormatException('Empty order status response');
+    }
+
+    return OrderModel.fromJson(Map<String, dynamic>.from(data['data'] as Map));
   }
 }

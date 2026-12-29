@@ -28,7 +28,7 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
       widget.book.price * selectedQuantity;
 
   void increaseQuantity() {
-    if (selectedQuantity < widget.book.quantity) {
+    if (selectedQuantity < widget.book.availableQuantity) {
       setState(() => selectedQuantity++);
     }
   }
@@ -194,7 +194,7 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
 
                                 _Metadata(
                                   icon: Icons.library_books_outlined,
-                                  value: '${book.quantity}',
+                                  value: '${book.availableQuantity}',
                                   label: AppStrings.availableQuantity,
                                 ),
 
@@ -443,7 +443,7 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
 
           IconButton(
             onPressed:
-                selectedQuantity < widget.book.quantity
+                selectedQuantity < widget.book.availableQuantity
                     ? increaseQuantity
                     : null,
 

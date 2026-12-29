@@ -277,7 +277,7 @@ class _MainScreenState extends State<MainScreen> {
 
       final newQuantity = existingQuantity + selectedQuantity;
 
-      if (newQuantity > freshBook.quantity) {
+      if (newQuantity > freshBook.availableQuantity) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(AppStrings.insufficientQuantity)),
         );
@@ -363,7 +363,13 @@ class _MainScreenState extends State<MainScreen> {
             orders: orders,
             currentPage: firstPage.currentPage,
             lastPage: firstPage.lastPage,
+
             onLoadMore: (page) => _orderService.getOrdersPage(page: page),
+
+            onCancelOrder: (orderId) => _orderService.updateOrderStatus(
+              orderId: orderId,
+              status: OrderStatus.cancelled,
+            ),
           ),
         ),
       );

@@ -7,6 +7,7 @@ class BookModel {
   final String author;
   final CategoryModel category;
   final int quantity;
+  final int availableQuantity;
   final int? pages;
   final double price;
   final String? descriptionAr;
@@ -19,12 +20,13 @@ class BookModel {
     required this.author,
     required this.category,
     required this.quantity,
+    int? availableQuantity,
     required this.pages,
     required this.price,
     this.descriptionAr,
     this.descriptionEn,
     this.image,
-  });
+  }) : availableQuantity = availableQuantity ?? quantity;
 
   String? get description => AppStrings.isArabic
       ? descriptionAr ?? descriptionEn
@@ -32,7 +34,9 @@ class BookModel {
 
   int get categoryId => category.id;
 
-  bool get isAvailable => quantity > 0;
+  int get reservedQuantity => quantity - availableQuantity;
+
+  bool get isAvailable => availableQuantity > 0;
 
   String get pagesLabel => pages?.toString() ?? '—';
 
@@ -45,6 +49,7 @@ class BookModel {
         json['category'] as Map<String, dynamic>,
       ),
       quantity: json['quantity'] as int,
+      availableQuantity: json['available_quantity'] as int,
       pages: json['pages'] as int?,
       price: double.parse(json['price'].toString()),
       descriptionAr: json['description_ar'] as String?,

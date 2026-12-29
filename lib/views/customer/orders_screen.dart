@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:dio/dio.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_strings.dart';
@@ -8,11 +9,14 @@ import '../../models/order_model.dart';
 import '../../models/order_item_model.dart';
 import '../../services/order_service.dart';
 
+import 'card_payment_screen.dart';
+
 class OrdersScreen extends StatefulWidget {
   final List<OrderModel> orders;
   final int currentPage;
   final int lastPage;
   final Future<OrdersPage> Function(int page) onLoadMore;
+  final Future<OrderModel> Function(int orderId) onCancelOrder;
 
   const OrdersScreen({
     super.key,
@@ -20,6 +24,7 @@ class OrdersScreen extends StatefulWidget {
     required this.currentPage,
     required this.lastPage,
     required this.onLoadMore,
+    required this.onCancelOrder,
   });
 
   @override
@@ -33,6 +38,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
   late int _lastPage;
 
   bool _isLoadingMore = false;
+
+  final Set<int> _cancellingOrderIds = {};
 
   bool get _hasMore => _currentPage < _lastPage;
 
@@ -82,20 +89,20 @@ class _OrdersScreenState extends State<OrdersScreen> {
       }
     }
   }
-   
-   List<OrderModel> get _filteredOrders {
-  final filtered = widget.orders.where((order) {
-    return _selectedStatus == null ||
-        order.status == _selectedStatus;
-  }).toList();
 
-  filtered.sort(
-    (a, b) => b.orderDate.compareTo(a.orderDate),
-  );
+  List<OrderModel> get _filteredOrders {
+    final filtered = widget.orders.where((order) {
+      return _selectedStatus == null ||
+          order.status == _selectedStatus;
+    }).toList();
 
-  return filtered;
-}
-  
+    filtered.sort(
+      (a, b) => b.orderDate.compareTo(a.orderDate),
+    );
+
+    return filtered;
+  }
+
   Widget _buildOrderFilters() {
     final filters = <OrderStatus?>[
       null,
@@ -109,16 +116,22 @@ class _OrdersScreenState extends State<OrdersScreen> {
       height: 64,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 10,
+        ),
         itemCount: filters.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        separatorBuilder: (_, __) =>
+            const SizedBox(width: 8),
         itemBuilder: (context, index) {
           final status = filters[index];
           final selected = _selectedStatus == status;
 
           return ChoiceChip(
             label: Text(
-              status == null ? AppStrings.all : getOrderStatus(status),
+              status == null
+                  ? AppStrings.all
+                  : getOrderStatus(status),
             ),
             selected: selected,
             showCheckmark: false,
@@ -198,6 +211,133 @@ class _OrdersScreenState extends State<OrdersScreen> {
     }
   }
 
+  // ================= CANCEL ORDER =================
+
+  Future<void> cancelOrder(OrderModel order) async {
+    final orderId = order.id;
+
+    if (orderId == null ||
+        !order.canBeCancelled ||
+        _cancellingOrderIds.contains(orderId)) {
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+
+      builder: (dialogContext) {
+        return Directionality(
+          textDirection: AppStrings.textDirection,
+
+          child: AlertDialog(
+            title: Text(
+              AppStrings.isArabic
+                  ? 'إلغاء الطلب'
+                  : 'Cancel Order',
+            ),
+
+            content: Text(
+              AppStrings.isArabic
+                  ? 'هل أنت متأكد من إلغاء هذا الطلب؟'
+                  : 'Are you sure you want to cancel this order?',
+            ),
+
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext, false);
+                },
+
+                child: Text(AppStrings.cancel),
+              ),
+
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext, true);
+                },
+
+                child: Text(AppStrings.confirm),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (!mounted || confirmed != true) return;
+
+    if (_cancellingOrderIds.contains(orderId)) return;
+
+    setState(() {
+      _cancellingOrderIds.add(orderId);
+    });
+
+    try {
+      final updatedOrder =
+          await widget.onCancelOrder(orderId);
+
+      if (!mounted) return;
+
+      setState(() {
+        final index = widget.orders.indexWhere(
+          (o) => o.id == orderId,
+        );
+
+        if (index != -1) {
+          widget.orders[index] = updatedOrder;
+        }
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.isArabic
+                ? 'تم إلغاء الطلب بنجاح'
+                : 'Order cancelled successfully',
+          ),
+        ),
+      );
+    } on DioException catch (e) {
+      if (!mounted) return;
+
+      final data = e.response?.data;
+
+      final message =
+          data is Map ? data['message']?.toString() : null;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            message ??
+                (AppStrings.isArabic
+                    ? 'تعذر إلغاء الطلب'
+                    : 'Unable to cancel order'),
+          ),
+        ),
+      );
+    } catch (e) {
+      debugPrint('Cancel order error: $e');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.isArabic
+                ? 'تعذر إلغاء الطلب'
+                : 'Unable to cancel order',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _cancellingOrderIds.remove(orderId);
+        });
+      }
+    }
+  }
+
   // ================= CONFIRM RECEIPT =================
 
   Future<void> confirmReceipt(OrderModel order) async {
@@ -260,13 +400,18 @@ class _OrdersScreenState extends State<OrdersScreen> {
       widget.orders[index] = updatedOrder;
     });
 
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(AppStrings.receiptSuccess)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppStrings.receiptSuccess),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return KitabiTypography(builder: _buildWithKitabiTypography);
+    return KitabiTypography(
+      builder: _buildWithKitabiTypography,
+    );
   }
 
   Widget _buildWithKitabiTypography(BuildContext context) {
@@ -287,6 +432,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
             child: Column(
               children: [
                 _buildHeader(context),
+
                 _buildOrderFilters(),
 
                 Expanded(
@@ -295,19 +441,22 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       : ListView.builder(
                           padding: const EdgeInsets.all(16),
 
-                          itemCount:
-                              _filteredOrders.length + (_hasMore ? 1 : 0),
+                          itemCount: _filteredOrders.length +
+                              (_hasMore ? 1 : 0),
 
                           itemBuilder: (context, index) {
                             if (index == _filteredOrders.length) {
                               return Padding(
                                 padding: const EdgeInsets.all(12),
+
                                 child: _isLoadingMore
                                     ? const Center(
-                                        child: CircularProgressIndicator(),
+                                        child:
+                                            CircularProgressIndicator(),
                                       )
                                     : OutlinedButton(
                                         onPressed: _loadMoreOrders,
+
                                         child: Text(
                                           AppStrings.isArabic
                                               ? 'عرض المزيد'
@@ -317,7 +466,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                               );
                             }
 
-                            return _buildOrderCard(_filteredOrders[index]);
+                            return _buildOrderCard(
+                              _filteredOrders[index],
+                            );
                           },
                         ),
                 ),
@@ -337,12 +488,19 @@ class _OrdersScreenState extends State<OrdersScreen> {
     return Container(
       width: double.infinity,
 
-      padding: EdgeInsets.fromLTRB(20, topInset + 10, 20, 24),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        topInset + 10,
+        20,
+        24,
+      ),
 
       decoration: const BoxDecoration(
         color: AppColors.darkBurgundy,
 
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(
+          bottom: Radius.circular(24),
+        ),
       ),
 
       child: Column(
@@ -361,9 +519,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
           const Icon(
             Icons.receipt_long_outlined,
-
             size: 36,
-
             color: Color(0xFFF8EBD9),
           ),
 
@@ -377,7 +533,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
               fontFamily: KitabiTypography.headingFamily,
 
-              fontFamilyFallback: KitabiTypography.headingFallback,
+              fontFamilyFallback:
+                  KitabiTypography.headingFallback,
 
               fontSize: 24,
 
@@ -402,9 +559,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
           children: [
             const Icon(
               Icons.receipt_long_outlined,
-
               size: 80,
-
               color: AppColors.primary,
             ),
 
@@ -435,7 +590,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
       elevation: 2,
 
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
 
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -446,7 +603,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
           children: [
             Row(
               children: [
-                const Icon(Icons.receipt_long, color: AppColors.primary),
+                const Icon(
+                  Icons.receipt_long,
+                  color: AppColors.primary,
+                ),
 
                 const SizedBox(width: 8),
 
@@ -457,9 +617,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
-
                       fontSize: 16,
-
                       color: AppColors.textPrimary,
                     ),
                   ),
@@ -469,7 +627,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
             const SizedBox(height: 8),
 
-            _infoRow(AppStrings.orderDate, formatDate(order.orderDate)),
+            _infoRow(
+              AppStrings.orderDate,
+              formatDate(order.orderDate),
+            ),
 
             const Divider(height: 24),
 
@@ -478,38 +639,39 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
               style: const TextStyle(
                 fontWeight: FontWeight.bold,
-
                 fontSize: 16,
-
                 color: AppColors.primary,
               ),
             ),
 
             const SizedBox(height: 10),
 
-            ...order.items.map((item) => _buildOrderItem(item)),
+            ...order.items.map(
+              (item) => _buildOrderItem(item),
+            ),
 
             const Divider(height: 24),
 
-            _infoRow(AppStrings.deliveryLocation, order.location),
+            _infoRow(
+              AppStrings.deliveryLocation,
+              order.location,
+            ),
 
             _infoRow(
               AppStrings.paymentMethod,
-
               getPaymentMethod(order.paymentMethod),
             ),
 
             _infoRow(
               AppStrings.paymentStatus,
-
               getPaymentStatus(order.paymentStatus),
             ),
 
             const SizedBox(height: 8),
 
-            // Order status
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              mainAxisAlignment:
+                  MainAxisAlignment.spaceBetween,
 
               children: [
                 Text(
@@ -517,7 +679,6 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
                   style: const TextStyle(
                     color: AppColors.textSecondary,
-
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -525,12 +686,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
-
                     vertical: 6,
                   ),
 
                   decoration: BoxDecoration(
-                    color: getOrderStatusColor(order.status).withAlpha(38),
+                    color: getOrderStatusColor(
+                      order.status,
+                    ).withAlpha(38),
 
                     borderRadius: BorderRadius.circular(20),
                   ),
@@ -540,7 +702,6 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
                     style: TextStyle(
                       color: getOrderStatusColor(order.status),
-
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -550,9 +711,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
             const Divider(height: 24),
 
-            // Total
+            // ================= TOTAL =================
+
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              mainAxisAlignment:
+                  MainAxisAlignment.spaceBetween,
 
               children: [
                 Text(
@@ -560,9 +723,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
                   style: const TextStyle(
                     fontSize: 16,
-
                     fontWeight: FontWeight.bold,
-
                     color: AppColors.textPrimary,
                   ),
                 ),
@@ -572,16 +733,95 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
                   style: const TextStyle(
                     fontSize: 18,
-
                     fontWeight: FontWeight.bold,
-
                     color: AppColors.primary,
                   ),
                 ),
               ],
             ),
 
-            // Confirm receipt button
+            // ================= PAYMENT BUTTON =================
+
+            if (order.canBeCancelled) ...[
+              const SizedBox(height: 16),
+
+              SizedBox(
+                width: double.infinity,
+
+                child: ElevatedButton.icon(
+                  onPressed: order.id == null ||
+                          _cancellingOrderIds.contains(order.id)
+                      ? null
+                      : () {
+                          Navigator.push(
+                            context,
+
+                            MaterialPageRoute(
+                              builder: (_) => CardPaymentScreen(
+                                amount: order.totalPrice,
+                              ),
+                            ),
+                          );
+                        },
+
+                  icon: const Icon(Icons.credit_card),
+
+                  label: Text(
+                    AppStrings.isArabic
+                        ? 'ادفع الآن'
+                        : 'Pay Now',
+                  ),
+
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.textOnDark,
+                  ),
+                ),
+              ),
+
+              // ================= CANCEL BUTTON =================
+
+              const SizedBox(height: 12),
+
+              SizedBox(
+                width: double.infinity,
+
+                child: OutlinedButton.icon(
+                  onPressed: order.id == null ||
+                          _cancellingOrderIds.contains(order.id)
+                      ? null
+                      : () => cancelOrder(order),
+
+                  icon: const Icon(Icons.cancel_outlined),
+
+                  label: Text(
+                    AppStrings.isArabic
+                        ? 'إلغاء الطلب'
+                        : 'Cancel Order',
+                  ),
+
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primary,
+
+                    side: const BorderSide(
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+
+            if (_cancellingOrderIds.contains(order.id))
+              const Padding(
+                padding: EdgeInsets.only(top: 12),
+
+                child: Center(
+                  child: CircularProgressIndicator(),
+                ),
+              ),
+
+            // ================= CONFIRM RECEIPT BUTTON =================
+
             if (order.canConfirmReceipt) ...[
               const SizedBox(height: 16),
 
@@ -597,7 +837,6 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
-
                     foregroundColor: AppColors.textOnDark,
                   ),
                 ),
@@ -634,7 +873,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
 
-            child: item.book.image != null && item.book.image!.isNotEmpty
+            child: item.book.image != null &&
+                    item.book.image!.isNotEmpty
                 ? Image.asset(
                     item.book.image!,
 
@@ -663,28 +903,30 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
-
                     fontSize: 15,
-
                     color: AppColors.textPrimary,
                   ),
                 ),
 
                 const SizedBox(height: 6),
 
-                _infoRow(AppStrings.quantity, item.quantity.toString()),
+                _infoRow(
+                  AppStrings.quantity,
+                  item.quantity.toString(),
+                ),
 
-                _infoRow(AppStrings.returnDate, formatDate(item.dueDate)),
+                _infoRow(
+                  AppStrings.returnDate,
+                  formatDate(item.dueDate),
+                ),
 
                 _infoRow(
                   AppStrings.unitPrice,
-
                   item.unitPrice.toStringAsFixed(2),
                 ),
 
                 _infoRow(
                   AppStrings.subtotal,
-
                   item.totalPrice.toStringAsFixed(2),
                 ),
               ],
@@ -707,9 +949,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
       child: const Icon(
         Icons.auto_stories_rounded,
-
         size: 35,
-
         color: AppColors.primary,
       ),
     );
@@ -733,7 +973,6 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
               style: const TextStyle(
                 color: AppColors.textSecondary,
-
                 fontSize: 13,
               ),
             ),
@@ -749,9 +988,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
               style: const TextStyle(
                 color: AppColors.textPrimary,
-
                 fontSize: 13,
-
                 fontWeight: FontWeight.w600,
               ),
             ),

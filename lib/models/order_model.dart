@@ -44,6 +44,9 @@ class OrderModel {
   bool get canBeSent =>
       status == OrderStatus.preparing && paymentStatus == PaymentStatus.paid;
 
+  bool get canBeCancelled =>
+      status == OrderStatus.preparing && paymentStatus == PaymentStatus.unpaid;
+
   factory OrderModel.fromJson(Map<String, dynamic> json) {
     final user = json['user'] as Map<String, dynamic>?;
     return OrderModel(

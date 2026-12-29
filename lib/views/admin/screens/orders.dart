@@ -4,6 +4,7 @@ import 'package:library_app/core/theme/app_strings.dart';
 import 'package:library_app/models/order_model.dart';
 import 'package:library_app/state/admin_store.dart';
 import 'package:library_app/views/admin/widgets/common.dart';
+import 'package:dio/dio.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -14,14 +15,15 @@ class OrdersScreen extends StatefulWidget {
 
 class _OrdersState extends State<OrdersScreen> {
   OrderStatus? filter;
+  bool _isLoading = false;
+  bool _hasError = false;
+
+  final Set<int> _updatingOrderIds = {};
 
   final List<OrderModel> _orders = [];
 
   int _currentPage = 0;
   int _lastPage = 1;
-
-  bool _isLoading = false;
-  bool _hasError = false;
 
   bool get _hasMore => _currentPage < _lastPage;
 
@@ -40,27 +42,21 @@ class _OrdersState extends State<OrdersScreen> {
     });
 
     try {
-      final result = await store.loadOrdersPage(
-        page: _currentPage + 1,
-      );
+      final result = await store.loadOrdersPage(page: _currentPage + 1);
 
       if (!mounted) return;
 
       setState(() {
         _orders.addAll(
           result.orders.where(
-            (order) => !_orders.any(
-              (existing) => existing.id == order.id,
-            ),
+            (order) => !_orders.any((existing) => existing.id == order.id),
           ),
         );
 
         _currentPage = result.currentPage;
         _lastPage = result.lastPage;
 
-        _orders.sort(
-          (a, b) => b.orderDate.compareTo(a.orderDate),
-        );
+        _orders.sort((a, b) => b.orderDate.compareTo(a.orderDate));
       });
     } catch (e) {
       debugPrint('Admin orders error: $e');
@@ -79,10 +75,13 @@ class _OrdersState extends State<OrdersScreen> {
     }
   }
 
-  Future<void> changeStatus(
-    OrderModel order,
-    OrderStatus status,
-  ) async {
+  Future<void> changeStatus(OrderModel order, OrderStatus status) async {
+    final orderId = order.id;
+
+    if (orderId == null || _updatingOrderIds.contains(orderId)) {
+      return;
+    }
+
     if (order.status != OrderStatus.preparing) {
       return;
     }
@@ -90,10 +89,15 @@ class _OrdersState extends State<OrdersScreen> {
     if (status == OrderStatus.sent && !order.canBeSent) {
       toast(
         context,
-        tr(
-          'يجب دفع قيمة الطلب أولاً',
-          'The order must be paid first',
-        ),
+        tr('يجب دفع قيمة الطلب أولاً', 'The order must be paid first'),
+      );
+      return;
+    }
+
+    if (status == OrderStatus.cancelled && !order.canBeCancelled) {
+      toast(
+        context,
+        tr('لا يمكن إلغاء طلب مدفوع', 'A paid order cannot be cancelled'),
       );
       return;
     }
@@ -102,17 +106,13 @@ class _OrdersState extends State<OrdersScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(AppStrings.changeOrderStatus),
+
         content: Text(
           status == OrderStatus.sent
-              ? tr(
-                  'هل تريد تأكيد إرسال الطلب؟',
-                  'Confirm sending this order?',
-                )
-              : tr(
-                  'هل تريد إلغاء الطلب؟',
-                  'Cancel this order?',
-                ),
+              ? tr('هل تريد تأكيد إرسال الطلب؟', 'Confirm sending this order?')
+              : tr('هل تريد إلغاء الطلب؟', 'Cancel this order?'),
         ),
+
         actions: [
           TextButton(
             onPressed: () {
@@ -120,6 +120,7 @@ class _OrdersState extends State<OrdersScreen> {
             },
             child: Text(AppStrings.cancel),
           ),
+
           ElevatedButton(
             onPressed: () {
               Navigator.pop(dialogContext, true);
@@ -132,22 +133,80 @@ class _OrdersState extends State<OrdersScreen> {
 
     if (!mounted || confirmed != true) return;
 
-    final error = store.setStatus(order, status);
+    if (_updatingOrderIds.contains(orderId)) return;
 
-    if (error != null) {
-      toast(context, error);
-      return;
+    setState(() {
+      _updatingOrderIds.add(orderId);
+    });
+
+    try {
+      final updatedOrder = await store.setStatus(order, status);
+
+      if (!mounted) return;
+
+      setState(() {
+        final index = _orders.indexWhere((o) => o.id == orderId);
+
+        if (index != -1) {
+          _orders[index] = updatedOrder;
+        }
+      });
+
+      toast(
+        context,
+        tr('تم تحديث حالة الطلب بنجاح', 'Order status updated successfully'),
+      );
+
+      if (status == OrderStatus.sent) {
+        try {
+          await store.loadCatalog();
+        } catch (e) {
+          debugPrint('Catalog refresh error: $e');
+
+          if (mounted) {
+            toast(
+              context,
+              tr(
+                'تم إرسال الطلب ولكن تعذر تحديث المخزون',
+                'Order sent, but stock refresh failed',
+              ),
+            );
+          }
+        }
+      }
+    } on DioException catch (e) {
+      debugPrint('Update order error: ${e.response?.data}');
+
+      if (!mounted) return;
+
+      final data = e.response?.data;
+
+      final message = data is Map ? data['message']?.toString() : null;
+
+      toast(
+        context,
+        message ?? tr('تعذر تعديل حالة الطلب', 'Failed to update order status'),
+      );
+    } catch (e) {
+      debugPrint('Update order error: $e');
+
+      if (!mounted) return;
+
+      toast(
+        context,
+        tr('تعذر تحديث حالة الطلب', 'Failed to update order status'),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _updatingOrderIds.remove(orderId);
+        });
+      }
     }
-
-    setState(() {});
   }
 
   String borrowerName(OrderModel order) {
-    return order.userName ??
-        tr(
-          'مستعير غير معروف',
-          'Unknown borrower',
-        );
+    return order.userName ?? tr('مستعير غير معروف', 'Unknown borrower');
   }
 
   @override
@@ -164,9 +223,7 @@ class _OrdersState extends State<OrdersScreen> {
           for (final s in [null, ...OrderStatus.values])
             ChoiceChip(
               label: Text(
-                s == null
-                    ? AppStrings.all
-                    : statusName(s),
+                s == null ? AppStrings.all : statusName(s),
                 style: TextStyle(
                   color: filter == s
                       ? AppColors.textOnDark
@@ -242,15 +299,11 @@ class _OrdersState extends State<OrdersScreen> {
 
                       Text('${i.quantity}'),
 
-                      Text(
-                        '\$${i.unitPrice.toStringAsFixed(2)}',
-                      ),
+                      Text('\$${i.unitPrice.toStringAsFixed(2)}'),
 
                       Text(day(i.dueDate)),
 
-                      Text(
-                        '\$${i.totalPrice.toStringAsFixed(2)}',
-                      ),
+                      Text('\$${i.totalPrice.toStringAsFixed(2)}'),
                     ],
                 ],
               ),
@@ -275,10 +328,7 @@ class _OrdersState extends State<OrdersScreen> {
                 children: [
                   Text(AppStrings.orderStatus),
 
-                  tag(
-                    statusName(o.status),
-                    statusColor(o.status),
-                  ),
+                  tag(statusName(o.status), statusColor(o.status)),
 
                   Text(AppStrings.paymentStatus),
 
@@ -301,33 +351,29 @@ class _OrdersState extends State<OrdersScreen> {
                   runSpacing: 8,
                   children: [
                     ElevatedButton.icon(
-                      onPressed: null,
-                      icon: const Icon(
-                        Icons.local_shipping_outlined,
-                      ),
-                      label: Text(
-                        tr(
-                          'إرسال الطلب',
-                          'Send order',
-                        ),
-                      ),
+                      onPressed:
+                          o.canBeSent && !_updatingOrderIds.contains(o.id)
+                          ? () => changeStatus(o, OrderStatus.sent)
+                          : null,
+                      icon: const Icon(Icons.local_shipping_outlined),
+                      label: Text(tr('إرسال الطلب', 'Send order')),
                     ),
 
                     OutlinedButton.icon(
-                      onPressed: null,
-                      icon: const Icon(
-                        Icons.cancel_outlined,
-                      ),
-                      label: Text(
-                        tr(
-                          'إلغاء الطلب',
-                          'Cancel order',
-                        ),
-                      ),
+                      onPressed:
+                          o.canBeCancelled && !_updatingOrderIds.contains(o.id)
+                          ? () => changeStatus(o, OrderStatus.cancelled)
+                          : null,
+                      icon: const Icon(Icons.cancel_outlined),
+                      label: Text(tr('إلغاء الطلب', 'Cancel order')),
                     ),
                   ],
                 ),
-
+              if (_updatingOrderIds.contains(o.id))
+                const Padding(
+                  padding: EdgeInsets.only(top: 12),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
               if (o.status == OrderStatus.preparing &&
                   o.paymentStatus == PaymentStatus.unpaid)
                 Padding(
@@ -337,9 +383,7 @@ class _OrdersState extends State<OrdersScreen> {
                       'بانتظار إتمام الدفع الإلكتروني',
                       'Waiting for electronic payment',
                     ),
-                    style: const TextStyle(
-                      color: AppColors.statusUnpaid,
-                    ),
+                    style: const TextStyle(color: AppColors.statusUnpaid),
                   ),
                 ),
 
@@ -349,40 +393,25 @@ class _OrdersState extends State<OrdersScreen> {
                     'بانتظار تأكيد الاستلام من المستعير',
                     'Waiting for borrower confirmation',
                   ),
-                  style: const TextStyle(
-                    color: AppColors.statusShipped,
-                  ),
+                  style: const TextStyle(color: AppColors.statusShipped),
                 ),
             ],
           ),
         ),
 
-      if (_isLoading)
-        const Center(
-          child: CircularProgressIndicator(),
-        ),
+      if (_isLoading) const Center(child: CircularProgressIndicator()),
 
       if (_hasError)
         Center(
           child: Column(
             children: [
-              Text(
-                tr(
-                  'تعذر تحميل الطلبات',
-                  'Failed to load orders',
-                ),
-              ),
+              Text(tr('تعذر تحميل الطلبات', 'Failed to load orders')),
 
               const SizedBox(height: 8),
 
               OutlinedButton(
                 onPressed: _loadOrders,
-                child: Text(
-                  tr(
-                    'إعادة المحاولة',
-                    'Retry',
-                  ),
-                ),
+                child: Text(tr('إعادة المحاولة', 'Retry')),
               ),
             ],
           ),
@@ -392,12 +421,7 @@ class _OrdersState extends State<OrdersScreen> {
         Center(
           child: OutlinedButton(
             onPressed: _loadOrders,
-            child: Text(
-              tr(
-                'عرض المزيد',
-                'Load more',
-              ),
-            ),
+            child: Text(tr('عرض المزيد', 'Load more')),
           ),
         ),
     ]);
