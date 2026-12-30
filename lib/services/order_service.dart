@@ -20,7 +20,16 @@ class OrderService {
   final ApiService _apiService;
 
   OrderService(this._apiService);
-  
+
+ Future<OrderModel> confirmReceipt(int orderId) async {
+  final response = await _apiService.dio.patch<Map<String, dynamic>>(
+    '${ApiConstants.borrowRequests}/$orderId/receive',
+  );
+
+  return OrderModel.fromJson(
+    Map<String, dynamic>.from(response.data!['data'] as Map),
+  );
+}
 
  Future<OrderModel> getOrder(int orderId) async {
   final response =

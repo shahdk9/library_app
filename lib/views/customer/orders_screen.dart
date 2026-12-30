@@ -17,6 +17,7 @@ class OrdersScreen extends StatefulWidget {
   final Future<OrdersPage> Function(int page) onLoadMore;
   final Future<OrderModel> Function(int orderId) onCancelOrder;
   final Future<void> Function(OrderModel order) onPayOrder;
+  final Future<OrderModel> Function(int orderId) onConfirmReceipt;
 
   const OrdersScreen({
     super.key,
@@ -26,6 +27,7 @@ class OrdersScreen extends StatefulWidget {
     required this.onLoadMore,
     required this.onCancelOrder,
     required this.onPayOrder,
+    required this.onConfirmReceipt,
   });
 
   @override
@@ -41,6 +43,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   bool _isLoadingMore = false;
 
   final Set<int> _cancellingOrderIds = {};
+  final Set<int> _confirmingOrderIds = {};
 
   bool get _hasMore => _currentPage < _lastPage;
 
@@ -342,72 +345,85 @@ class _OrdersScreenState extends State<OrdersScreen> {
   // ================= CONFIRM RECEIPT =================
 
   Future<void> confirmReceipt(OrderModel order) async {
-    if (!order.canConfirmReceipt) return;
+  final orderId = order.id;
 
-    final confirmed = await showDialog<bool>(
-      context: context,
+  if (orderId == null ||
+      !order.canConfirmReceipt ||
+      _confirmingOrderIds.contains(orderId)) {
+    return;
+  }
 
-      builder: (dialogContext) {
-        return Directionality(
-          textDirection: AppStrings.textDirection,
-
-          child: AlertDialog(
-            title: Text(AppStrings.confirmReceipt),
-
-            content: Text(AppStrings.confirmReceiptMessage),
-
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(dialogContext, false);
-                },
-
-                child: Text(AppStrings.cancel),
-              ),
-
-              ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(dialogContext, true);
-                },
-
-                child: Text(AppStrings.confirm),
-              ),
-            ],
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => Directionality(
+      textDirection: AppStrings.textDirection,
+      child: AlertDialog(
+        title: Text(AppStrings.confirmReceipt),
+        content: Text(AppStrings.confirmReceiptMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(AppStrings.cancel),
           ),
-        );
-      },
-    );
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(AppStrings.confirm),
+          ),
+        ],
+      ),
+    ),
+  );
 
-    if (!mounted || confirmed != true) return;
+  if (!mounted || confirmed != true) return;
+  if (_confirmingOrderIds.contains(orderId)) return;
 
-    final index = widget.orders.indexOf(order);
+  setState(() {
+    _confirmingOrderIds.add(orderId);
+  });
 
-    if (index == -1) return;
+  try {
+    final updatedOrder = await widget.onConfirmReceipt(orderId);
 
-    if (!widget.orders[index].canConfirmReceipt) return;
-
-    final updatedOrder = OrderModel(
-      id: order.id,
-      userId: order.userId,
-      items: order.items,
-      orderDate: order.orderDate,
-      location: order.location,
-      paymentMethod: order.paymentMethod,
-      paymentStatus: order.paymentStatus,
-      status: OrderStatus.received,
-    );
+    if (!mounted) return;
 
     setState(() {
-      widget.orders[index] = updatedOrder;
+      final index = widget.orders.indexWhere(
+        (item) => item.id == orderId,
+      );
+
+      if (index != -1) {
+        widget.orders[index] = updatedOrder;
+      }
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(AppStrings.receiptSuccess),
+        duration: const Duration(seconds: 2),
       ),
     );
-  }
+  } catch (error) {
+    debugPrint('Confirm receipt error: $error');
 
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          AppStrings.isArabic
+              ? 'تعذر تأكيد الاستلام'
+              : 'Unable to confirm receipt',
+        ),
+      ),
+    );
+  } finally {
+    if (mounted) {
+      setState(() {
+        _confirmingOrderIds.remove(orderId);
+      });
+    }
+  }
+}
   @override
   Widget build(BuildContext context) {
     return KitabiTypography(
@@ -826,7 +842,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 width: double.infinity,
 
                 child: ElevatedButton.icon(
-                  onPressed: () => confirmReceipt(order),
+                 onPressed: order.id == null ||
+               _confirmingOrderIds.contains(order.id)
+                ? null
+                : () => confirmReceipt(order),
 
                   icon: const Icon(Icons.check_circle_outline),
 

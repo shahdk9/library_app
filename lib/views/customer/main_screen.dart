@@ -459,6 +459,7 @@ Future<void> openCart() async {
           builder: (context) => OrdersScreen(
   orders: orders,
   onPayOrder: _openOrderPayment,
+  onConfirmReceipt: _orderService.confirmReceipt,
   currentPage: firstPage.currentPage,
   lastPage: firstPage.lastPage,
 
