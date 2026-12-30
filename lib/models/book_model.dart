@@ -13,6 +13,7 @@ class BookModel {
   final String? descriptionAr;
   final String? descriptionEn;
   final String? image;
+  final DateTime? createdAt;
 
   const BookModel({
     required this.id,
@@ -26,6 +27,7 @@ class BookModel {
     this.descriptionAr,
     this.descriptionEn,
     this.image,
+    this.createdAt,
   }) : availableQuantity = availableQuantity ?? quantity;
 
   String? get description => AppStrings.isArabic
@@ -55,6 +57,9 @@ class BookModel {
       descriptionAr: json['description_ar'] as String?,
       descriptionEn: json['description_en'] as String?,
       image: json['image'] as String?,
+      createdAt: DateTime.tryParse(
+        json['created_at']?.toString() ?? '',
+      ),
     );
   }
 

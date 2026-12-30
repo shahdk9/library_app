@@ -8,6 +8,7 @@ import '../../core/theme/kitabi_typography.dart';
 import '../../models/order_model.dart';
 import '../../models/order_item_model.dart';
 import '../../services/order_service.dart';
+import '../widgets/book_cover.dart';
 
 
 class OrdersScreen extends StatefulWidget {
@@ -887,26 +888,16 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-
-            child: item.book.image != null &&
-                    item.book.image!.isNotEmpty
-                ? Image.asset(
-                    item.book.image!,
-
-                    width: 75,
-
-                    height: 100,
-
-                    fit: BoxFit.contain,
-
-                    errorBuilder: (context, error, stackTrace) {
-                      return _buildImagePlaceholder();
-                    },
-                  )
-                : _buildImagePlaceholder(),
-          ),
-
+  borderRadius: BorderRadius.circular(8),
+  child: SizedBox(
+    width: 75,
+    height: 100,
+    child: BookCover(
+      book: item.book,
+      fit: BoxFit.contain,
+    ),
+  ),
+),
           const SizedBox(width: 12),
 
           Expanded(
