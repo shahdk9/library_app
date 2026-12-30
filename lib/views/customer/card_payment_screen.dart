@@ -4,24 +4,10 @@ import 'package:flutter/services.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_strings.dart';
 import '../../core/theme/kitabi_typography.dart';
+import '../../models/payment_model.dart';
 
-// Payment results returned by the backend
-enum CardPaymentResult { success, declined, insufficientFunds }
 
 // Test card information
-class TestCardDetails {
-  final String cardholder;
-  final String cardNumber;
-  final String expiry;
-  final String cvv;
-
-  const TestCardDetails({
-    required this.cardholder,
-    required this.cardNumber,
-    required this.expiry,
-    required this.cvv,
-  });
-}
 
 class CardPaymentScreen extends StatefulWidget {
   final double amount;
@@ -549,9 +535,16 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
           ],
 
           validator: (value) {
-            if (_cardNumber.length < 13 || _cardNumber.length > 19) {
-              return tr('رقم بطاقة غير صالح', 'Invalid card number');
-            }
+           if (!const {
+              '4242424242424242',
+               '4000000000000002',
+               '4000000000009995',
+             }.contains(_cardNumber)) {
+  return tr(
+    'استخدمي بطاقة اختبار صالحة',
+    'Use a valid test card',
+  );
+}
 
             return null;
           },
@@ -614,13 +607,13 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
 
                 formatters: [
                   FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩۰-۹]')),
-                  LengthLimitingTextInputFormatter(4),
+                  LengthLimitingTextInputFormatter(3),
                 ],
 
                 validator: (value) {
                   final cvv = _normalizeDigits(value ?? '');
 
-                  if (!RegExp(r'^\d{3,4}$').hasMatch(cvv)) {
+                  if (!RegExp(r'^\d{3}$').hasMatch(cvv)) {
                     return tr('رمز غير صالح', 'Invalid code');
                   }
 
@@ -821,27 +814,39 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
   Future<void> _showPaymentResult(CardPaymentResult result) async {
     final success = result == CardPaymentResult.success;
 
-    final insufficient = result == CardPaymentResult.insufficientFunds;
+    final title = switch (result) {
+  CardPaymentResult.success =>
+    tr('تم الدفع بنجاح', 'Payment successful'),
 
-    final title = success
-        ? tr('تم الدفع بنجاح', 'Payment successful')
-        : insufficient
-        ? tr('الرصيد غير كافٍ', 'Insufficient funds')
-        : tr('تم رفض الدفع', 'Payment declined');
+  CardPaymentResult.declined =>
+    tr('تم رفض الدفع', 'Payment declined'),
 
-    final description = success
+  CardPaymentResult.insufficientFunds =>
+    tr('الرصيد غير كافٍ', 'Insufficient funds'),
+
+  CardPaymentResult.expiredCard =>
+    tr('البطاقة منتهية الصلاحية', 'Expired card'),
+
+  CardPaymentResult.invalidCard =>
+    tr('بطاقة غير صالحة', 'Invalid card'),
+
+  CardPaymentResult.outOfStock =>
+    tr('الكمية غير متوفرة', 'Out of stock'),
+};
+
+final description = success
+    ? tr(
+        'تمت عملية الدفع التجريبية بنجاح.',
+        'Your test payment was successful.',
+      )
+    : result == CardPaymentResult.outOfStock
         ? tr(
-            'تمت عملية الدفع التجريبية بنجاح.',
-            'Your test payment was successful.',
-          )
-        : insufficient
-        ? tr(
-            'الرصيد المتاح لا يكفي لإتمام الدفع.',
-            'The available balance is insufficient.',
+            'لم تعد الكمية المطلوبة متوفرة.',
+            'The requested quantity is no longer available.',
           )
         : tr(
-            'يرجى التحقق من البطاقة والمحاولة مجدداً.',
-            'Check your card and try again.',
+            'يرجى التحقق من البيانات والمحاولة مجدداً.',
+            'Check your details and try again.',
           );
 
     await showDialog<void>(

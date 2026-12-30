@@ -20,6 +20,18 @@ class OrderService {
   final ApiService _apiService;
 
   OrderService(this._apiService);
+  
+
+ Future<OrderModel> getOrder(int orderId) async {
+  final response =
+      await _apiService.dio.get<Map<String, dynamic>>(
+    '${ApiConstants.borrowRequests}/$orderId',
+  );
+
+  return OrderModel.fromJson(
+    Map<String, dynamic>.from(response.data!['data'] as Map),
+  );
+}
 
   Future<OrderModel> createOrder(OrderModel order) async {
     final response = await _apiService.dio.post<Map<String, dynamic>>(

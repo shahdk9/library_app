@@ -9,7 +9,6 @@ import '../../models/order_model.dart';
 import '../../models/order_item_model.dart';
 import '../../services/order_service.dart';
 
-import 'card_payment_screen.dart';
 
 class OrdersScreen extends StatefulWidget {
   final List<OrderModel> orders;
@@ -17,6 +16,7 @@ class OrdersScreen extends StatefulWidget {
   final int lastPage;
   final Future<OrdersPage> Function(int page) onLoadMore;
   final Future<OrderModel> Function(int orderId) onCancelOrder;
+  final Future<void> Function(OrderModel order) onPayOrder;
 
   const OrdersScreen({
     super.key,
@@ -25,6 +25,7 @@ class OrdersScreen extends StatefulWidget {
     required this.lastPage,
     required this.onLoadMore,
     required this.onCancelOrder,
+    required this.onPayOrder,
   });
 
   @override
@@ -749,20 +750,16 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 width: double.infinity,
 
                 child: ElevatedButton.icon(
-                  onPressed: order.id == null ||
-                          _cancellingOrderIds.contains(order.id)
-                      ? null
-                      : () {
-                          Navigator.push(
-                            context,
+                 onPressed: order.id == null ||
+                  _cancellingOrderIds.contains(order.id)
+                  ? null
+                : () async {
+                 await widget.onPayOrder(order);
 
-                            MaterialPageRoute(
-                              builder: (_) => CardPaymentScreen(
-                                amount: order.totalPrice,
-                              ),
-                            ),
-                          );
-                        },
+               if (mounted) {
+               setState(() {});
+        }
+      },
 
                   icon: const Icon(Icons.credit_card),
 

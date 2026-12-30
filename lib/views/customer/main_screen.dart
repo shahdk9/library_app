@@ -29,6 +29,8 @@ import '../../services/cart_service.dart';
 import '../../controllers/auth_controller.dart';
 import '../auth/login_screen.dart';
 import '../auth/register_screen.dart';
+import '../../services/payment_service.dart';
+import 'card_payment_screen.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -43,6 +45,8 @@ class _MainScreenState extends State<MainScreen> {
   late final CatalogService _catalogService;
   late final OrderService _orderService;
   late final CartService _cartService;
+  late final PaymentService _paymentService;
+  bool _openingPayment = false;
   bool _cartBusy = false;
 
   List<BookModel> _catalogBooks = [];
@@ -63,6 +67,7 @@ class _MainScreenState extends State<MainScreen> {
     _favoriteService = FavoriteService(Get.find<ApiService>());
     _orderService = OrderService(Get.find<ApiService>());
     _cartService = CartService(Get.find<ApiService>());
+    _paymentService = PaymentService(Get.find<ApiService>());
 
     _loadCatalog();
 
@@ -452,9 +457,10 @@ Future<void> openCart() async {
         context,
         MaterialPageRoute(
           builder: (context) => OrdersScreen(
-            orders: orders,
-            currentPage: firstPage.currentPage,
-            lastPage: firstPage.lastPage,
+  orders: orders,
+  onPayOrder: _openOrderPayment,
+  currentPage: firstPage.currentPage,
+  lastPage: firstPage.lastPage,
 
             onLoadMore: (page) => _orderService.getOrdersPage(page: page),
 
@@ -537,6 +543,63 @@ Future<void> openCart() async {
     );
   }
 
+  Future<void> _openOrderPayment(OrderModel order) async {
+  if (!_requireAccount()) return;
+  if (_openingPayment || order.id == null) return;
+  if (!order.canBeCancelled) return;
+
+  _openingPayment = true;
+
+  try {
+    final paid = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CardPaymentScreen(
+          amount: order.totalPrice,
+          onPay: (card) => _paymentService.payOrder(
+            orderId: order.id!,
+            card: card,
+          ),
+        ),
+      ),
+    );
+
+    if (!mounted || paid != true) return;
+
+    final updatedOrder = await _orderService.getOrder(order.id!);
+
+    if (!mounted) return;
+
+    setState(() {
+      final index = orders.indexWhere(
+        (item) => item.id == updatedOrder.id,
+      );
+
+      if (index != -1) {
+        orders[index] = updatedOrder;
+      }
+    });
+
+    await _loadCatalog();
+  } catch (error) {
+    debugPrint('Payment refresh error: $error');
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          AppStrings.isArabic
+              ? 'تعذر تحديث حالة الطلب، افتحي طلباتي مجدداً'
+              : 'Unable to refresh order. Reopen My Orders.',
+        ),
+      ),
+    );
+  } finally {
+    _openingPayment = false;
+  }
+}
+
   Future<void> openCheckout() async {
     if (!_requireAccount()) return;
     final order = await Navigator.push<OrderModel>(
@@ -557,8 +620,7 @@ Future<void> openCart() async {
 
     Navigator.pop(context);
 
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(AppStrings.orderSuccess)));
+await _openOrderPayment(order);
   }
 
   @override
