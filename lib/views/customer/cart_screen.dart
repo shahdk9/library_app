@@ -8,7 +8,7 @@ import '../widgets/book_cover.dart';
 
 class CartScreen extends StatefulWidget {
   final List<CartItemModel> cartItems;
-  final ValueChanged<CartItemModel> onRemove;
+ final Future<void> Function(CartItemModel) onRemove;
   final VoidCallback onContinueOrder;
 
   const CartScreen({
@@ -23,6 +23,7 @@ class CartScreen extends StatefulWidget {
 }
 
 class _CartScreenState extends State<CartScreen> {
+  bool _removing = false;
   @override
   Widget build(BuildContext context) {
     return KitabiTypography(
@@ -168,11 +169,19 @@ class _CartScreenState extends State<CartScreen> {
                                 // Remove book
 
                                 IconButton(
-                                  onPressed: () {
-                                    setState(() {
-                                      widget.onRemove(item);
-                                    });
-                                  },
+                                 onPressed: _removing
+    ? null
+    : () async {
+        setState(() => _removing = true);
+
+        try {
+          await widget.onRemove(item);
+        } finally {
+          if (mounted) {
+            setState(() => _removing = false);
+          }
+        }
+      },
 
                                   icon: const Icon(
                                     Icons.delete_outline,
@@ -233,8 +242,7 @@ class _CartScreenState extends State<CartScreen> {
                           width: double.infinity,
 
                           child: ElevatedButton(
-                            onPressed: widget.onContinueOrder,
-
+                          onPressed: _removing ? null : widget.onContinueOrder,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.primary,
 

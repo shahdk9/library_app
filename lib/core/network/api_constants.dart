@@ -14,5 +14,11 @@ class ApiConstants {
   static const String categories = 'categories';
   static const String favorites = 'favorites';
   static const String borrowRequests = 'borrow-requests';
-  static String borrowRequestStatus(int id) => '$borrowRequests/$id/status';
+
+  static String borrowRequestStatus(int id) =>
+      '$borrowRequests/$id/status';
+
+  // Cart APIs
+  static const String cart = 'cart';
+  static const String cartCheckout = 'cart/checkout';
 }

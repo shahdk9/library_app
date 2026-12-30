@@ -25,6 +25,7 @@ import 'package:get/get.dart';
 
 import '../../services/favorite_service.dart';
 import '../../services/order_service.dart';
+import '../../services/cart_service.dart';
 import '../../controllers/auth_controller.dart';
 import '../auth/login_screen.dart';
 import '../auth/register_screen.dart';
@@ -41,6 +42,8 @@ class _MainScreenState extends State<MainScreen> {
   bool get _isGuest => !Get.find<AuthController>().isLoggedIn;
   late final CatalogService _catalogService;
   late final OrderService _orderService;
+  late final CartService _cartService;
+  bool _cartBusy = false;
 
   List<BookModel> _catalogBooks = [];
 
@@ -59,12 +62,14 @@ class _MainScreenState extends State<MainScreen> {
 
     _favoriteService = FavoriteService(Get.find<ApiService>());
     _orderService = OrderService(Get.find<ApiService>());
+    _cartService = CartService(Get.find<ApiService>());
 
     _loadCatalog();
 
     if (!_isGuest) {
-      _loadFavorites();
-    }
+  _loadFavorites();
+  _loadCart();
+}
   }
 
   void _openLogin() {
@@ -242,6 +247,31 @@ class _MainScreenState extends State<MainScreen> {
     }
   }
 
+Future<bool> _loadCart() async {
+  if (_isGuest || _cartBusy) return false;
+
+  _cartBusy = true;
+
+  try {
+    final items = await _cartService.getCart();
+
+    if (!mounted) return false;
+
+    setState(() {
+      cartItems
+        ..clear()
+        ..addAll(items);
+    });
+
+    return true;
+  } catch (error) {
+    debugPrint('Cart load error: $error');
+    return false;
+  } finally {
+    _cartBusy = false;
+  }
+}
+
   bool _openingBook = false;
 
   Future<void> openBookDetails(BookModel book) async {
@@ -267,40 +297,47 @@ class _MainScreenState extends State<MainScreen> {
 
       if (!_requireAccount()) return;
 
-      final existingIndex = cartItems.indexWhere(
-        (item) => item.bookId == freshBook.id,
-      );
+     if (_cartBusy) return;
 
-      final existingQuantity = existingIndex != -1
-          ? cartItems[existingIndex].quantity
-          : 0;
+_cartBusy = true;
 
-      final newQuantity = existingQuantity + selectedQuantity;
+try {
+  final savedItem = await _cartService.addBook(
+    bookId: freshBook.id,
+    quantity: selectedQuantity,
+  );
 
-      if (newQuantity > freshBook.availableQuantity) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppStrings.insufficientQuantity)),
-        );
+  if (!mounted) return;
 
-        return;
-      }
+  setState(() {
+    final index = cartItems.indexWhere(
+      (item) => item.bookId == savedItem.bookId,
+    );
 
-      setState(() {
-        if (existingIndex != -1) {
-          final oldItem = cartItems[existingIndex];
+    if (index != -1) {
+      cartItems[index] = savedItem;
+    } else {
+      cartItems.add(savedItem);
+    }
+  });
+} catch (error) {
+  debugPrint('Add to cart error: $error');
 
-          cartItems[existingIndex] = CartItemModel(
-            id: oldItem.id,
-            book: freshBook,
-            quantity: newQuantity,
-            dueDate: oldItem.dueDate,
-          );
-        } else {
-          cartItems.add(
-            CartItemModel(book: freshBook, quantity: selectedQuantity),
-          );
-        }
-      });
+  if (!mounted) return;
+
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      duration: const Duration(seconds: 3),
+      content: Text(
+        AppStrings.isArabic
+            ? 'تعذر إضافة الكتاب، تأكدي من الكمية المتاحة'
+            : 'Unable to add book. Check available stock.',
+      ),
+    ),
+  );
+} finally {
+  _cartBusy = false;
+}
     } catch (error) {
       debugPrint('Book details error: $error');
 
@@ -320,23 +357,78 @@ class _MainScreenState extends State<MainScreen> {
     }
   }
 
-  void openCart() {
-    if (!_requireAccount()) return;
-    Navigator.push(
+  bool _openingCart = false;
+
+Future<void> openCart() async {
+  if (!_requireAccount()) return;
+  if (_openingCart) return;
+
+  _openingCart = true;
+
+  try {
+    final loaded = await _loadCart();
+
+    if (!mounted) return;
+
+    if (!loaded) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.isArabic
+                ? 'تعذر تحميل السلة، حاولي مجدداً'
+                : 'Unable to load cart. Try again.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => CartScreen(
           cartItems: cartItems,
-          onRemove: (item) {
-            setState(() {
-              cartItems.remove(item);
-            });
+          onRemove: (item) async {
+            if (item.id == null || _cartBusy) return;
+
+            _cartBusy = true;
+
+            try {
+              await _cartService.removeItem(item.id!);
+
+              if (!mounted) return;
+
+              setState(() {
+                cartItems.removeWhere(
+                  (cartItem) => cartItem.id == item.id,
+                );
+              });
+            } catch (error) {
+              debugPrint('Remove cart item error: $error');
+
+              if (!mounted) return;
+
+              ScaffoldMessenger.of(this.context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    AppStrings.isArabic
+                        ? 'تعذر حذف الكتاب من السلة'
+                        : 'Unable to remove book.',
+                  ),
+                ),
+              );
+            } finally {
+              _cartBusy = false;
+            }
           },
           onContinueOrder: openCheckout,
         ),
       ),
     );
+  } finally {
+    _openingCart = false;
   }
+}
 
   bool _openingOrders = false;
 
@@ -452,8 +544,7 @@ class _MainScreenState extends State<MainScreen> {
       MaterialPageRoute(
         builder: (context) => CheckoutScreen(
           cartItems: cartItems,
-          onSubmitOrder: _orderService.createOrder,
-        ),
+        onSubmitOrder: _cartService.checkout,        ),
       ),
     );
 
