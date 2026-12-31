@@ -261,4 +261,17 @@ public function destroy(DestroyBookRequest $request)
             'message' => 'Books moved successfully.',
         ], 200);
     }
+    public function recentlyAdded()
+{
+    $books = Book::with('category')
+        ->latest('created_at')
+        ->orderByDesc('id')
+        ->limit(10)
+        ->get();
+
+    return BookResource::collection($books)
+        ->additional([
+            'message' => 'Recently added books retrieved successfully.',
+        ]);
+}
 }
