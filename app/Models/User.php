@@ -34,6 +34,11 @@ class User extends Authenticatable
         return $this->hasMany(Favorite::class);
     }
 
+    public function pointTransactions(): HasMany
+    {
+        return $this->hasMany(PointTransaction::class);
+    }
+
     /**
      * Get the attributes that should be cast.
      *
@@ -43,6 +48,7 @@ class User extends Authenticatable
     {
         return [
             'password' => 'hashed',
+            'points_balance' => 'decimal:4',
         ];
     }
 }

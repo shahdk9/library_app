@@ -77,6 +77,13 @@ class BorrowRequestPolicy
         return $this->initiatePayment($user, $borrowRequest);
     }
 
+    public function payWithPoints(
+        User $user,
+        BorrowRequest $borrowRequest
+    ): bool {
+        return $this->initiatePayment($user, $borrowRequest);
+    }
+
     /**
      * Determine whether the user can delete the model.
      */

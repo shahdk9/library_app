@@ -19,6 +19,7 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'mobile' => $this->mobile,
             'role' => $this->role,
+            'points_balance' => $this->whenHas('points_balance'),
         ];
     }
 }

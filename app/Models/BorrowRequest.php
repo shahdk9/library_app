@@ -19,10 +19,7 @@ class BorrowRequest extends Model
         'location',
     ];
 
-    protected $attributes = [
-        'payment_method' => 'card',
-    ];
-
+    
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -42,5 +39,10 @@ class BorrowRequest extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    public function pointTransactions(): HasMany
+    {
+        return $this->hasMany(PointTransaction::class);
     }
 }

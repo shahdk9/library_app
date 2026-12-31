@@ -14,6 +14,7 @@ use App\Models\BorrowRequest;
 use App\Models\BorrowRequestItem;
 use App\Models\Payment;
 use App\Services\FakePaymentGateway;
+use App\Services\PointService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -321,9 +322,10 @@ class BorrowRequestController extends Controller
             if ($success) {
                 $this->reserveBooks($borrowRequest);
 
-                $borrowRequest->update([
-                    'payment_status' => 'paid',
-                ]);
+                $borrowRequest->payment_status = 'paid';
+                $borrowRequest->payment_method = 'card';
+
+                $borrowRequest->save();
             }
 
             return [
@@ -348,10 +350,93 @@ class BorrowRequestController extends Controller
         ], 200);
     }
 
+    public function payWithPoints(
+        BorrowRequest $borrowRequest,
+        PointService $pointService
+    ) {
+        $this->authorize('payWithPoints', $borrowRequest);
+
+        $borrowRequest = DB::transaction(function () use (
+            $borrowRequest,
+            $pointService
+        ) {
+        
+            $borrowRequest = BorrowRequest::where('id', $borrowRequest->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // إعادة التحقق من الصلاحيات
+            $this->authorize('payWithPoints', $borrowRequest);
+
+            
+            $payments = $borrowRequest->payments()
+                ->lockForUpdate()
+                ->get();
+
+            if ($payments->contains('status', 'successful')) {
+                throw ValidationException::withMessages([
+                    'payment' => 'A successful payment already exists.',
+                ]);
+            }
+
+            
+            if (! $this->checkAvailability($borrowRequest)) {
+                throw ValidationException::withMessages([
+                    'books' => 'Some requested books are no longer available.',
+                ]);
+            }
+
+            // حساب قيمة الطلب
+            $amountInCents = $borrowRequest->items->sum(
+                fn ($item) => (int) round((float) $item->unit_price * 100)
+                    * $item->quantity
+            );
+
+            // خصم النقاط وتسجيل حركة الاستبدال
+            $pointService->redeemPoints(
+                $borrowRequest,
+                $amountInCents
+            );
+
+            // حجز الكتب
+            $this->reserveBooks($borrowRequest);
+
+            // إغلاق محاولات البطاقة التجريبية المعلقة
+            $borrowRequest->payments()
+                ->where('status', 'pending')
+                ->update([
+                    'status' => 'failed',
+                ]);
+
+            // تسجيل عملية الدفع الناجحة
+            $borrowRequest->payments()->create([
+                'transaction_reference' => (string) Str::uuid(),
+                'status' => 'successful',
+                'amount' => $amountInCents / 100,
+            ]);
+
+            // تحديث حالة الطلب وطريقة الدفع
+            $borrowRequest->payment_status = 'paid';
+            $borrowRequest->payment_method = 'points';
+
+            $borrowRequest->save();
+
+            return $borrowRequest;
+        });
+
+        $borrowRequest->load('items.book.category');
+
+        return (new BorrowRequestResource($borrowRequest))
+            ->additional([
+                'message' => 'Payment with points completed successfully.',
+            ]);
+    }
+
     public function returnBook(
         ReturnBookRequest $request,
         BorrowRequest $borrowRequest,
-        BorrowRequestItem $item
+        BorrowRequestItem $item,
+        PointService $pointService
     ) {
         $this->authorize('returnBook', $borrowRequest);
 
@@ -360,7 +445,8 @@ class BorrowRequestController extends Controller
         $item = DB::transaction(function () use (
             $borrowRequest,
             $item,
-            $quantity
+            $quantity,
+            $pointService
         ) {
             $borrowRequest = BorrowRequest::where('id', $borrowRequest->id)
                 ->lockForUpdate()
@@ -394,6 +480,12 @@ class BorrowRequestController extends Controller
             }
 
             $item->save();
+
+            $pointService->awardPoints(
+                $borrowRequest,
+                $item,
+                $quantity
+            );
 
             return $item;
         });
