@@ -7,7 +7,7 @@ import 'package:library_app/core/network/api_service.dart';
 
 import 'package:library_app/services/catalog_service.dart';
 import 'package:library_app/services/order_service.dart';
-
+import 'package:library_app/services/admin_book_service.dart';
 import 'package:library_app/models/book_model.dart';
 import 'package:library_app/models/category_model.dart';
 import 'package:library_app/models/order_model.dart';
@@ -23,6 +23,33 @@ class Store extends ChangeNotifier {
   final List<UserModel> users = [];
 
   final List<OrderModel> orders = [];
+  Future<void> updateQuantity(
+  BookModel book,
+  int quantity,
+) async {
+  if (quantity < book.reservedQuantity) {
+    throw StateError('Quantity is below reserved copies');
+  }
+
+  final service = AdminBookService(
+    Get.find<ApiService>(),
+  );
+
+  final updatedBook = await service.updateQuantity(
+    id: book.id,
+    quantity: quantity,
+  );
+
+  final index = books.indexWhere(
+    (b) => b.id == book.id,
+  );
+
+  if (index != -1) {
+    books[index] = updatedBook;
+  }
+
+  notifyListeners();
+}
 
   Future<void> loadCatalog() async {
     final catalogService = CatalogService(Get.find<ApiService>());
@@ -44,6 +71,24 @@ class Store extends ChangeNotifier {
 
     notifyListeners();
   }
+  Future<void> loadDashboardOrders() async {
+  final orderService = OrderService(
+    Get.find<ApiService>(),
+  );
+
+  final loadedOrders = await orderService.getOrders();
+
+  orders
+    ..clear()
+    ..addAll(loadedOrders);
+
+  notifyListeners();
+}
+
+Future<void> loadAdminData() async {
+  await loadCatalog();
+  await loadDashboardOrders();
+}
 
   Future<OrdersPage> loadOrdersPage({int page = 1}) async {
     final orderService = OrderService(Get.find<ApiService>());
@@ -95,7 +140,8 @@ class Store extends ChangeNotifier {
 
         final id = i.book.id;
 
-        quantities[id] = (quantities[id] ?? 0) + i.quantity;
+        quantities[id] =
+    (quantities[id] ?? 0) + i.remainingQuantity;
 
         snapshots[id] = i.book;
       }
@@ -136,6 +182,65 @@ class Store extends ChangeNotifier {
 
     return true;
   }
+  Future<OrderModel> returnBook({
+  required OrderModel order,
+  required int itemId,
+  required int quantity,
+}) async {
+  final orderId = order.id;
+
+  if (orderId == null ||
+      order.status != OrderStatus.received) {
+    throw StateError('Order cannot be returned');
+  }
+
+  final service = OrderService(
+    Get.find<ApiService>(),
+  );
+
+  final updatedItem = await service.returnBook(
+    orderId: orderId,
+    itemId: itemId,
+    quantity: quantity,
+  );
+
+  final updatedOrder = OrderModel(
+    id: order.id,
+    userId: order.userId,
+    userName: order.userName,
+    userMobile: order.userMobile,
+    items: order.items.map((item) {
+      return item.id == itemId ? updatedItem : item;
+    }).toList(),
+    orderDate: order.orderDate,
+    location: order.location,
+    paymentMethod: order.paymentMethod,
+    paymentStatus: order.paymentStatus,
+    status: order.status,
+  );
+
+  final orderIndex = orders.indexWhere(
+    (o) => o.id == orderId,
+  );
+
+  if (orderIndex != -1) {
+    orders[orderIndex] = updatedOrder;
+  } else {
+    orders.add(updatedOrder);
+  }
+
+  final bookIndex = books.indexWhere(
+    (b) => b.id == updatedItem.book.id,
+  );
+
+  if (bookIndex != -1) {
+    books[bookIndex] = updatedItem.book;
+  }
+
+  notifyListeners();
+
+  return updatedOrder;
+}
 
   Future<OrderModel> setStatus(OrderModel order, OrderStatus status) async {
     final orderId = order.id;

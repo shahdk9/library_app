@@ -228,7 +228,7 @@ Widget stockTag(BookModel b) {
     );
   }
 
-  if (b.quantity <= Store.lowStock) {
+  if (b.availableQuantity <= Store.lowStock) {
     return tag(
       tr('مخزون منخفض', 'Low stock'),
       AppColors.statusPending,

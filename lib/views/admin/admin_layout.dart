@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:library_app/core/constants/app_sizes.dart';
 import 'package:library_app/core/theme/app_colors.dart';
 import 'package:library_app/core/theme/app_strings.dart';
 import 'package:library_app/state/admin_store.dart';
@@ -9,11 +8,14 @@ import 'package:library_app/views/admin/screens/categories.dart';
 import 'package:library_app/views/admin/screens/orders.dart';
 import 'package:library_app/views/admin/screens/overview.dart';
 import 'package:library_app/views/admin/screens/reports.dart';
-
+import 'package:get/get.dart';
+import 'package:library_app/controllers/auth_controller.dart';
+import 'package:library_app/core/theme/kitabi_typography.dart';
 import '../widgets/logout_dialog.dart';
 
 class AdminLayout extends StatefulWidget {
   const AdminLayout({super.key});
+  static const Color _adminGold = Color(0xFFD8B365);
 
   @override
   State<AdminLayout> createState() => _AdminLayoutState();
@@ -22,82 +24,304 @@ class AdminLayout extends StatefulWidget {
 class _AdminLayoutState extends State<AdminLayout> {
   int index = 0;
 
-  bool? rtl;
-
   double textScale = 1;
-    late Future<void> _catalogFuture;
+  late Future<void> _catalogFuture;
 
   @override
   void initState() {
     super.initState();
 
-    _catalogFuture = store.loadCatalog();
+    _catalogFuture = store.loadAdminData();
   }
 
   Widget settings() {
-    return page([
-      panel(
-        AppStrings.language,
-        SegmentedButton<bool>(
-          segments: const [
-            ButtonSegment(value: true, label: Text('العربية')),
-            ButtonSegment(value: false, label: Text('English')),
-          ],
-          selected: {AppStrings.isArabic},
-          onSelectionChanged: (s) {
-            store.update(() {
-              AppStrings.isArabic = s.first;
-              rtl = null;
-            });
-          },
-        ),
-      ),
+    final auth = Get.find<AuthController>();
 
-      panel(
-        tr('اتجاه الواجهة', 'Layout direction'),
-        SwitchListTile(
-          title: const Text('RTL'),
-          value: rtl ?? AppStrings.isArabic,
-          onChanged: (v) {
-            setState(() => rtl = v);
-          },
-        ),
-      ),
-
-      panel(
-        tr('حجم الخط', 'Text size'),
-        Slider(
-          value: textScale,
-          min: .9,
-          max: 1.3,
-          divisions: 4,
-          label: '${(textScale * 100).round()}%',
-          onChanged: (v) {
-            setState(() => textScale = v);
-          },
-        ),
-      ),
-    ]);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: store,
-      builder: (context, child) {
-        return MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(textScale)),
-          child: Directionality(
-            textDirection: (rtl ?? AppStrings.isArabic)
-                ? TextDirection.rtl
-                : TextDirection.ltr,
-            child: Builder(builder: shell),
+    Widget sectionTitle(String title) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Text(
+          title,
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.bold,
+            color: AppColors.primary,
           ),
-        );
-      },
+        ),
+      );
+    }
+Widget settingsCard(Widget child) {
+  return Material(
+    color: AppColors.surface,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(18),
+      side: const BorderSide(
+        color: AppColors.border,
+      ),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: child,
+  );
+}
+
+    Widget iconBox(IconData icon, {Color color = AppColors.primary}) {
+      return Container(
+        width: 46,
+        height: 46,
+        decoration: BoxDecoration(
+          color: AppColors.background,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(icon, color: color),
+      );
+    }
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(28),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 850),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Admin account
+              Container(
+                padding: const EdgeInsets.all(28),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [AppColors.darkBurgundy, AppColors.primary],
+                  ),
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: Row(
+                  children: [
+                    const CircleAvatar(
+                      radius: 36,
+                      backgroundColor: AppColors.background,
+                      child: Icon(
+                        Icons.person_outline_rounded,
+                        size: 38,
+                        color: AppColors.primary,
+                      ),
+                    ),
+
+                    const SizedBox(width: 20),
+
+                    Expanded(
+                      child: Obx(() {
+                        final user = auth.currentUser.value;
+
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              user?.fullName ??
+                                  tr('مدير المكتبة', 'Administrator'),
+                              style: const TextStyle(
+                                color: AppColors.textOnDark,
+                                fontSize: 23,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+
+                            const SizedBox(height: 4),
+
+                            Text(
+                              user?.mobile ?? '',
+                              textDirection: TextDirection.ltr,
+                              style: const TextStyle(
+                                color: AppColors.textOnDark,
+                                fontSize: 14,
+                              ),
+                            ),
+
+                            const SizedBox(height: 8),
+
+                            Text(
+                              tr('مدير المكتبة', 'Library Manager'),
+                              style: const TextStyle(
+                                color: AppColors.gold,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        );
+                      }),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 30),
+
+              sectionTitle(tr('التفضيلات', 'Preferences')),
+
+              settingsCard(
+                Column(
+                  children: [
+                    ListTile(
+                      contentPadding: const EdgeInsets.all(18),
+                      leading: iconBox(Icons.language_rounded),
+                      title: Text(
+                        AppStrings.language,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      subtitle: Text(
+                        tr('تغيير لغة عرض التطبيق', 'Change display language'),
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            AppStrings.currentLangLabel,
+                            style: const TextStyle(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          const Icon(Icons.arrow_forward_ios_rounded, size: 15),
+                        ],
+                      ),
+                      onTap: () {
+                        store.update(() {
+                          AppStrings.toggleLanguage();
+                        });
+                      },
+                    ),
+
+                    const Divider(indent: 18, endIndent: 18),
+
+                    Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              iconBox(Icons.text_fields_rounded),
+
+                              const SizedBox(width: 14),
+
+                              Expanded(
+                                child: Text(
+                                  tr('حجم الخط', 'Text size'),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+
+                              Text(
+                                '${(textScale * 100).round()}%',
+                                style: const TextStyle(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+
+                          Slider(
+                            value: textScale,
+                            min: 0.9,
+                            max: 1.3,
+                            divisions: 4,
+                            activeColor: AppColors.primary,
+                            inactiveColor: AppColors.border,
+                            onChanged: (value) {
+                              setState(() {
+                                textScale = value;
+                              });
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 30),
+
+              sectionTitle(tr('الحساب', 'Account')),
+
+             settingsCard(
+  ListTile(
+    contentPadding: const EdgeInsets.all(18),
+    leading: iconBox(Icons.logout_rounded),
+    title: Text(
+      AppStrings.logout,
+      style: const TextStyle(
+        color: AppColors.textPrimary,
+        fontWeight: FontWeight.bold,
+      ),
+    ),
+    trailing: const Icon(
+      Icons.arrow_forward_ios_rounded,
+      color: AppColors.primary,
+      size: 15,
+    ),
+    onTap: () {
+      showLogoutDialog(context);
+    },
+  ),
+),
+            ],
+          ),
+        ),
+      ),
     );
   }
+@override
+Widget build(BuildContext context) {
+  return ListenableBuilder(
+    listenable: store,
+    builder: (context, child) {
+      final theme = KitabiTypography.mobileTheme(
+        Theme.of(context),
+      );
+
+      return Theme(
+        data: theme.copyWith(
+          dataTableTheme: theme.dataTableTheme.copyWith(
+            headingTextStyle: TextStyle(
+              fontFamily: KitabiTypography.bodyFamily,
+              fontFamilyFallback: KitabiTypography.bodyFallback,
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+              color: AppColors.textPrimary,
+            ),
+            dataTextStyle: TextStyle(
+              fontFamily: KitabiTypography.bodyFamily,
+              fontFamilyFallback: KitabiTypography.bodyFallback,
+              fontSize: 13,
+              color: AppColors.textPrimary,
+            ),
+          ),
+
+          snackBarTheme: theme.snackBarTheme.copyWith(
+            contentTextStyle: TextStyle(
+              fontFamily: KitabiTypography.bodyFamily,
+              fontFamilyFallback: KitabiTypography.bodyFallback,
+              color: AppColors.textOnDark,
+              fontSize: 14,
+            ),
+          ),
+        ),
+
+        child: MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+          ),
+          child: Directionality(
+            textDirection: AppStrings.textDirection,
+            child: Builder(builder: shell),
+          ),
+        ),
+      );
+    },
+  );
+}
 
   Widget shell(BuildContext context) {
     final items = [
@@ -111,163 +335,153 @@ class _AdminLayoutState extends State<AdminLayout> {
       (Icons.settings, AppStrings.settings),
     ];
 
-  
 Widget menu(BuildContext c) {
   return Material(
     color: AppColors.darkBurgundy,
-
     child: ListView(
-      padding: const EdgeInsets.all(12),
-
+      padding: const EdgeInsets.all(14),
       children: [
-        Card(
-          color: AppColors.background,
 
-          child: Image.asset(
-            'assets/images/logo.png',
-
-            height: 120,
-
-            fit: BoxFit.contain,
-
-            errorBuilder: (_, _, _) {
-              return const SizedBox(
-                height: 120,
-
-                child: Icon(
-                  Icons.menu_book,
-                  size: 60,
-                  color: AppColors.primary,
-                ),
-              );
-            },
+        // Kitabi Logo
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            vertical: 24,
+            horizontal: 8,
           ),
-        ),
-
-        const SizedBox(height: 24),
-
-        for (final (i, item) in items.indexed)
-          Material(
-            type: MaterialType.transparency,
-
-            child: ListTile(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(
-                  AppSizes.buttonRadius,
-                ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.auto_stories_rounded,
+                color: AdminLayout._adminGold,
+                size: 38,
               ),
 
-              selected: i == index,
+              const SizedBox(width: 12),
 
-              selectedTileColor: AppColors.primary,
-
-              leading: Icon(
-                item.$1,
-
-                color: i == index
-                    ? AppColors.gold
-                    : AppColors.textOnDark,
-              ),
-
-              title: Text(
-                item.$2,
-
-                style: const TextStyle(
+              Text(
+                AppStrings.appName,
+                style: TextStyle(
+                  fontFamily: KitabiTypography.headingFamily,
+                  fontFamilyFallback:
+                      KitabiTypography.headingFallback,
                   color: AppColors.textOnDark,
+                  fontSize: 38,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: AppStrings.isArabic ? 0 : 1.5,
                 ),
               ),
-
-              onTap: () {
-  setState(() => index = i);
-},
-            ),
+            ],
           ),
-
-        const SizedBox(height: 24),
-
-        const Divider(
-          color: AppColors.textOnDark,
-          thickness: 0.5,
         ),
 
-        Material(
-          type: MaterialType.transparency,
+        Divider(
+          color: AppColors.textOnDark.withValues(alpha: 0.18),
+        ),
 
-          child: ListTile(
-            leading: const Icon(
-              Icons.logout,
-              color: AppColors.textOnDark,
-            ),
+        const SizedBox(height: 18),
 
-            title: Text(
-              AppStrings.logout,
+        // Navigation items
+        for (final (i, item) in items.indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Material(
+              color: Colors.transparent,
+              child: ListTile(
+                dense: true,
 
-              style: const TextStyle(
-                color: AppColors.textOnDark,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 5,
+                ),
+
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+
+                selected: i == index,
+                selectedTileColor: AppColors.primary,
+
+                leading: Icon(
+                  item.$1,
+                  size: 22,
+                  color: i == index
+                      ? AdminLayout._adminGold
+                      : AppColors.textOnDark,
+                ),
+
+                title: Text(
+                  item.$2,
+                  style: TextStyle(
+                    fontFamily: KitabiTypography.bodyFamily,
+                    fontFamilyFallback:
+                        KitabiTypography.bodyFallback,
+                    color: AppColors.textOnDark,
+                    fontSize: 14,
+                    fontWeight: i == index
+                        ? FontWeight.w600
+                        : FontWeight.w400,
+                  ),
+                ),
+
+                onTap: () {
+                  setState(() {
+                    index = i;
+                  });
+                },
               ),
             ),
-
-            onTap: () {
-              showLogoutDialog(context);
-            },
           ),
-        ),
       ],
     ),
   );
 }
-final body = FutureBuilder<void>(
-  future: _catalogFuture,
-  builder: (context, snapshot) {
-    if (snapshot.connectionState ==
-        ConnectionState.waiting) {
-      return const Center(
-        child: CircularProgressIndicator(),
-      );
-    }
+    final body = FutureBuilder<void>(
+      future: _catalogFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
 
-    if (snapshot.hasError) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              tr(
-                'تعذر تحميل بيانات المكتبة',
-                'Failed to load library data',
-              ),
+        if (snapshot.hasError) {
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  tr(
+                    'تعذر تحميل بيانات المكتبة',
+                    'Failed to load library data',
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                ElevatedButton(
+                  onPressed: () {
+                    setState(() {
+                      _catalogFuture = store.loadAdminData();
+                    });
+                  },
+                  child: Text(tr('إعادة المحاولة', 'Retry')),
+                ),
+              ],
             ),
+          );
+        }
 
-            const SizedBox(height: 16),
-
-            ElevatedButton(
-              onPressed: () {
-                setState(() {
-                  _catalogFuture =
-                      store.loadCatalog();
-                });
-              },
-              child: Text(
-                tr('إعادة المحاولة', 'Retry'),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return switch (index) {
-      0 => dashboardScreen(),
-      1 => const BooksScreen(),
-      2 => const CategoriesScreen(),
-      3 => const OrdersScreen(),
-      4 => usersScreen(context),
-      5 => inventoryScreen(context),
-      6 => const ReportsScreen(),
-      _ => settings(),
-    };
-  },
-);
+        return switch (index) {
+          0 => dashboardScreen(),
+          1 => const BooksScreen(),
+          2 => const CategoriesScreen(),
+          3 => const OrdersScreen(),
+          4 => usersScreen(context),
+          5 => inventoryScreen(context),
+          6 => const ReportsScreen(),
+          _ => settings(),
+        };
+      },
+    );
 
     return Scaffold(
       body: Row(

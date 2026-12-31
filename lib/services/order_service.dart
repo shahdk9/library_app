@@ -1,6 +1,7 @@
 import '../core/network/api_constants.dart';
 import '../core/network/api_service.dart';
 import '../models/order_model.dart';
+import '../models/order_item_model.dart';
 
 class OrdersPage {
   final List<OrderModel> orders;
@@ -20,6 +21,29 @@ class OrderService {
   final ApiService _apiService;
 
   OrderService(this._apiService);
+  Future<OrderItemModel> returnBook({
+  required int orderId,
+  required int itemId,
+  required int quantity,
+}) async {
+  final response =
+      await _apiService.dio.patch<Map<String, dynamic>>(
+    '${ApiConstants.borrowRequests}/$orderId/items/$itemId/return',
+    data: {
+      'quantity': quantity,
+    },
+  );
+
+  final data = response.data;
+
+  if (data == null) {
+    throw const FormatException('Empty return response');
+  }
+
+  return OrderItemModel.fromJson(
+    Map<String, dynamic>.from(data['data'] as Map),
+  );
+}
 
  Future<OrderModel> confirmReceipt(int orderId) async {
   final response = await _apiService.dio.patch<Map<String, dynamic>>(

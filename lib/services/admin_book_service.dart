@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-
+import '../models/book_model.dart';
 import '../core/network/api_constants.dart';
 import '../core/network/api_service.dart';
 
@@ -9,7 +9,28 @@ class AdminBookService {
   final ApiService _apiService;
 
   AdminBookService(this._apiService);
+Future<BookModel> updateQuantity({
+  required int id,
+  required int quantity,
+}) async {
+  final response =
+      await _apiService.dio.patch<Map<String, dynamic>>(
+    '${ApiConstants.books}/$id',
+    data: {
+      'quantity': quantity,
+    },
+  );
 
+  final data = response.data;
+
+  if (data == null) {
+    throw const FormatException('Empty book response');
+  }
+
+  return BookModel.fromJson(
+    Map<String, dynamic>.from(data['data'] as Map),
+  );
+}
 
 
   Future<void> createBook({
