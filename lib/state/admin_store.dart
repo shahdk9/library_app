@@ -12,6 +12,8 @@ import 'package:library_app/models/book_model.dart';
 import 'package:library_app/models/category_model.dart';
 import 'package:library_app/models/order_model.dart';
 import 'package:library_app/models/user_model.dart';
+import 'package:library_app/models/admin_user_model.dart';
+import 'package:library_app/services/admin_user_service.dart';
 
 class Store extends ChangeNotifier {
   static const int lowStock = 5;
@@ -20,9 +22,13 @@ class Store extends ChangeNotifier {
 
   final List<CategoryModel> categories = [];
 
-  final List<UserModel> users = [];
+  final List<AdminUserModel> users = [];
 
+bool usersLoading = false;
+bool usersLoaded = false;
+bool usersLoadFailed = false;
   final List<OrderModel> orders = [];
+
   Future<void> updateQuantity(
   BookModel book,
   int quantity,
@@ -88,6 +94,7 @@ class Store extends ChangeNotifier {
 Future<void> loadAdminData() async {
   await loadCatalog();
   await loadDashboardOrders();
+  await loadUsers();
 }
 
   Future<OrdersPage> loadOrdersPage({int page = 1}) async {
@@ -266,6 +273,38 @@ Future<void> loadAdminData() async {
 
     return updatedOrder;
   }
+
+  Future<void> loadUsers() async {
+  if (usersLoading) return;
+
+  usersLoading = true;
+  usersLoadFailed = false;
+  notifyListeners();
+
+  try {
+    final service = AdminUserService(
+      Get.find<ApiService>(),
+    );
+
+    final loadedUsers = await service.getUsers();
+
+    users
+      ..clear()
+      ..addAll(loadedUsers);
+
+    usersLoaded = true;
+
+    debugPrint('Admin users: ${users.length}');
+
+  } catch (error) {
+    usersLoadFailed = true;
+    debugPrint('Admin users error: $error');
+
+  } finally {
+    usersLoading = false;
+    notifyListeners();
+  }
+}
 }
 
 final store = Store();

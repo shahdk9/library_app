@@ -6,6 +6,7 @@ import 'package:library_app/models/order_model.dart';
 import 'package:library_app/models/user_model.dart';
 import 'package:library_app/state/admin_store.dart';
 import 'package:library_app/views/admin/widgets/common.dart';
+import 'package:library_app/models/admin_user_model.dart';
 
 String getBorrowerName(int? userId) {
   for (final u in store.users) {
@@ -91,6 +92,13 @@ class _DashboardOverviewState
       ..sort((a, b) => b.value.compareTo(a.value));
 
     final cards = [
+      if (store.usersLoaded && !store.usersLoadFailed)
+  _statCard(
+    title: tr('المستخدمون', 'Total users'),
+    value: store.users.length,
+    icon: Icons.people_outline_rounded,
+    color: AppColors.primary,
+  ),
       _statCard(
         title: tr('عناوين الكتب', 'Book titles'),
         value: store.books.length,
@@ -434,83 +442,375 @@ class _DashboardOverviewState
 }
 
 Widget usersScreen(BuildContext context) {
-  return page([
-    panel(
-      tr('المستخدمون', 'Users'),
+  return const _UsersScreen();
+}
 
-      table(
-        [
-          AppStrings.fullName,
-          AppStrings.phoneNumber,
-          tr('الدور', 'Role'),
-          AppStrings.orders,
-        ],
-        [
-          for (final u in store.users)
-            [
-              Text(u.fullName),
+class _UsersScreen extends StatefulWidget {
+  const _UsersScreen();
 
-              Text(u.mobile),
+  @override
+  State<_UsersScreen> createState() => _UsersScreenState();
+}
 
-              Text(
-                u.role == UserRole.admin
-                    ? tr('صاحب المكتبة', 'Owner')
-                    : tr('مستعير', 'Borrower'),
-              ),
+class _UsersScreenState extends State<_UsersScreen> {
+  String query = '';
+  String filter = 'all';
 
-              TextButton(
-                onPressed: () {
-                  showDialog<void>(
-                    context: context,
-                    builder: (_) => SimpleDialog(
-                      title: Text(u.fullName),
-                      children: [
-                        if (!store.orders.any(
-                          (OrderModel o) =>
-                              o.userId == u.id,
-                        ))
-                          ListTile(
-                            title: Text(AppStrings.noOrders),
-                          ),
+  Future<void> _showOrders(AdminUserModel user) async {
+    final future = store.loadDashboardOrders();
 
-                        for (final o in store.orders.where(
-                          (OrderModel o) =>
-                              o.userId == u.id,
-                        ))
-                          ListTile(
-                            title: Text(
-                              '#${o.id} — ${day(o.orderDate)}',
-                            ),
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(user.fullName),
+        content: SizedBox(
+          width: 500,
+          child: FutureBuilder<void>(
+            future: future,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState ==
+                  ConnectionState.waiting) {
+                return const Center(
+                  heightFactor: 2,
+                  child: CircularProgressIndicator(),
+                );
+              }
 
-                            subtitle: Text(
-                              o.items.map(
-                                (i) =>
-                                    '${i.book.name} × ${i.quantity}',
-                              ).join('\n'),
-                            ),
+              if (snapshot.hasError) {
+                return Text(tr(
+                  'تعذر تحميل الطلبات',
+                  'Unable to load orders',
+                ));
+              }
 
-                            trailing: tag(
-                              statusName(o.status),
-                              statusColor(o.status),
-                            ),
-                          ),
-                      ],
-                    ),
-                  );
-                },
+              final orders = store.orders
+                  .where((o) => o.userId == user.id)
+                  .toList()
+                ..sort((a, b) =>
+                    b.orderDate.compareTo(a.orderDate));
 
-                child: Text(
-                  '${AppStrings.viewAll} '
-                  '(${store.orders.where(
-                    (OrderModel o) => o.userId == u.id,
-                  ).length})',
+              if (orders.isEmpty) {
+                return Text(AppStrings.noOrders);
+              }
+
+              return SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final order in orders)
+                      ListTile(
+                        title: Text(
+                          '#${order.id} — ${day(order.orderDate)}',
+                        ),
+                        subtitle: Text(
+                          order.items.map((item) =>
+                            '${item.book.name} × ${item.quantity}'
+                          ).join('\n'),
+                        ),
+                        trailing: tag(
+                          statusName(order.status),
+                          statusColor(order.status),
+                        ),
+                      ),
+                  ],
                 ),
-              ),
-            ],
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(AppStrings.close),
+          ),
         ],
       ),
-    ),
-  ]);
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, child) {
+        final borrowers = store.users
+            .where((u) => !u.isAdmin).length;
+
+        final owners = store.users
+            .where((u) => u.isAdmin).length;
+
+        final filtered = store.users.where((user) {
+          final q = query.trim().toLowerCase();
+
+          final matchesSearch =
+              user.fullName.toLowerCase().contains(q) ||
+              user.mobile.contains(q);
+
+          final matchesRole =
+              filter == 'all' ||
+              (filter == 'owner' && user.isAdmin) ||
+              (filter == 'borrower' && !user.isAdmin);
+
+          return matchesSearch && matchesRole;
+        }).toList();
+
+        return page([
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  tr('إدارة المستخدمين', 'Users Management'),
+                  style: const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.darkBurgundy,
+                  ),
+                ),
+              ),
+
+              OutlinedButton.icon(
+                onPressed: store.usersLoading
+                    ? null
+                    : () => store.loadUsers(),
+                icon: const Icon(Icons.refresh_rounded),
+                label: Text(tr('تحديث', 'Refresh')),
+              ),
+            ],
+          ),
+
+          if (store.usersLoading)
+            const LinearProgressIndicator(),
+
+          if (store.usersLoadFailed)
+            Text(
+              tr(
+                'تعذر تحميل المستخدمين، حاولي التحديث',
+                'Unable to load users. Try refreshing.',
+              ),
+              style: const TextStyle(
+                color: AppColors.statusUnpaid,
+              ),
+            ),
+
+          if (store.usersLoaded)
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final columns =
+                    constraints.maxWidth >= 700 ? 3 : 1;
+
+                final width =
+                    (constraints.maxWidth -
+                        (columns - 1) * 16) / columns;
+
+                return Wrap(
+                  spacing: 16,
+                  runSpacing: 16,
+                  children: [
+                    SizedBox(
+                      width: width,
+                      child: _userStat(
+                        tr('إجمالي المستخدمين', 'Total users'),
+                        store.users.length,
+                        Icons.groups_rounded,
+                      ),
+                    ),
+
+                    SizedBox(
+                      width: width,
+                      child: _userStat(
+                        tr('المستعيرون', 'Borrowers'),
+                        borrowers,
+                        Icons.person_outline_rounded,
+                      ),
+                    ),
+
+                    SizedBox(
+                      width: width,
+                      child: _userStat(
+                        tr('أصحاب المكتبة', 'Owners'),
+                        owners,
+                        Icons.admin_panel_settings_outlined,
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+
+          TextField(
+            onChanged: (value) {
+              setState(() => query = value);
+            },
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search_rounded),
+              hintText: tr(
+                'البحث بالاسم أو رقم الهاتف',
+                'Search by name or phone',
+              ),
+            ),
+          ),
+
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              _filterChip('all', AppStrings.all),
+              _filterChip(
+                'borrower',
+                tr('المستعيرون', 'Borrowers'),
+              ),
+              _filterChip(
+                'owner',
+                tr('أصحاب المكتبة', 'Owners'),
+              ),
+            ],
+          ),
+
+          if (store.usersLoaded)
+            panel(
+              tr('المستخدمون المسجلون', 'Registered users'),
+
+              table(
+                [
+                  AppStrings.fullName,
+                  AppStrings.phoneNumber,
+                  tr('الدور', 'Role'),
+                  tr('النقاط', 'Points'),
+                  tr('تاريخ التسجيل', 'Joined'),
+                  AppStrings.orders,
+                ],
+
+                [
+                  for (final user in filtered)
+                    [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const CircleAvatar(
+                            radius: 19,
+                            backgroundColor: AppColors.background,
+                            child: Icon(
+                              Icons.person_outline_rounded,
+                              color: AppColors.primary,
+                            ),
+                          ),
+
+                          const SizedBox(width: 10),
+
+                          Text(
+                            user.fullName,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      Text(
+                        user.mobile,
+                        textDirection: TextDirection.ltr,
+                      ),
+
+                      tag(
+                        user.isAdmin
+                            ? tr('أدمن', 'Owner')
+                            : tr('مستعير', 'Borrower'),
+                        user.isAdmin
+                            ? AppColors.primary
+                            : AppColors.statusReceived,
+                      ),
+
+                      Text(
+                        user.pointsBalance
+                            .toStringAsFixed(4)
+                            .replaceFirst(
+                              RegExp(r'\.?0+$'),
+                              '',
+                            ),
+                      ),
+
+                      Text(
+                        user.createdAt == null
+                            ? '—'
+                            : day(user.createdAt!),
+                      ),
+
+                      TextButton(
+                        onPressed: user.ordersCount == 0
+                            ? null
+                            : () => _showOrders(user),
+                        child: Text(
+                          '${AppStrings.viewAll} '
+                          '(${user.ordersCount})',
+                        ),
+                      ),
+                    ],
+                ],
+              ),
+            ),
+        ]);
+      },
+    );
+  }
+
+  Widget _filterChip(String value, String label) {
+    return ChoiceChip(
+      label: Text(label),
+      selected: filter == value,
+      onSelected: (_) {
+        setState(() => filter = value);
+      },
+    );
+  }
+
+  Widget _userStat(
+    String title,
+    int count,
+    IconData icon,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+
+                const SizedBox(height: 10),
+
+                Text(
+                  '$count',
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 30,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          Icon(
+            icon,
+            size: 32,
+            color: AppColors.primary,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 Widget inventoryScreen(BuildContext context) {
