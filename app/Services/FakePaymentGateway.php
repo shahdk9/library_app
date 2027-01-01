@@ -1,19 +1,14 @@
 <?php
 
 namespace App\Services;
+
+use App\Models\TestCard;
 use Carbon\Carbon;//مكتبة للتعامل مع التاريخ والوقت
 
 class FakePaymentGateway
 {
-    private const CARDS = [
-        '4242424242424242' => 'successful',
-        '4000000000000002' => 'declined',
-        '4000000000009995' => 'insufficient_funds',
-    ];
-
-    public function processPayment(array $card): string
+    public function processPayment(array $card, float $amount): string
     {
-        $cardNumber = $card['card_number'];
         //للتحقق من صلاحية تاريخ البطاقة
         // ! هي لتصفرلي الشهر والسنة القدام لحتى ما نضيف شي قديم ويصير ايرور
         $expiryDate = Carbon::createFromFormat(
@@ -25,6 +20,33 @@ class FakePaymentGateway
             return 'expired_card';
         }
 
-        return self::CARDS[$cardNumber] ?? 'invalid_card';
+        $testCard = TestCard::where('card_number', $card['card_number'])
+            ->lockForUpdate()
+            ->first();
+
+        if (
+            ! $testCard ||
+            $testCard->cvv !== $card['cvv'] ||
+            $testCard->expiry_date !== $card['expiry_date']
+        ) {
+            return 'invalid_card';
+        }
+
+        if (! $testCard->is_active) {
+            return 'declined';
+        }
+
+        $balanceInCents = (int) round((float) $testCard->balance * 100);
+        $amountInCents = (int) round($amount * 100);
+
+        if ($balanceInCents < $amountInCents) {
+            return 'insufficient_funds';
+        }
+
+        $testCard->update([
+            'balance' => ($balanceInCents - $amountInCents) / 100,
+        ]);
+
+        return 'successful';
     }
 }

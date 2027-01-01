@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Book;
 use App\Models\BorrowRequest;
+use App\Models\TestCard;
 use App\Models\User;
+use Database\Seeders\TestCardSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -12,6 +14,18 @@ use Tests\TestCase;
 class PaymentAndReturnTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(TestCardSeeder::class);
+    }
+
+    private function cardBalance(string $cardNumber): string
+    {
+        return TestCard::where('card_number', $cardNumber)->value('balance');
+    }
 
     private function borrow(Book $book, int $quantity): array
     {
@@ -23,7 +37,7 @@ class PaymentAndReturnTest extends TestCase
         ])->assertCreated()->json('data');
     }
 
-    private function pay(string $url, string $cardNumber, string $expiryDate = '12/30')
+    private function pay(string $url, string $cardNumber, string $expiryDate = '12/30', string $cvv = '123')
     {
         $paymentId = $this->postJson("{$url}/payments")->assertCreated()->json('payment.id');
 
@@ -31,14 +45,14 @@ class PaymentAndReturnTest extends TestCase
             'card_holder' => 'Sara Ahmad',
             'card_number' => $cardNumber,
             'expiry_date' => $expiryDate,
-            'cvv' => '123',
+            'cvv' => $cvv,
         ]);
     }
 
     public function test_failed_card_keeps_request_unpaid_until_a_successful_payment(): void
     {
         Sanctum::actingAs(User::factory()->create());
-        $id = $this->borrow(Book::factory()->create(), 1)['id'];
+        $id = $this->borrow(Book::factory()->create(['price' => 20]), 1)['id'];
         $url = "/api/borrow-requests/{$id}";
 
         $this->pay($url, '4000000000000002')->assertOk()->assertJsonPath('result', 'declined');
@@ -50,10 +64,42 @@ class PaymentAndReturnTest extends TestCase
         $this->getJson($url)->assertJsonPath('data.payment_status', 'paid');
     }
 
+    public function test_card_balance_decreases_until_it_runs_out(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $book = Book::factory()->create(['price' => 20.25, 'quantity' => 10]);
+        $card = '4242424242424242';
+
+        foreach (['59.50', '19.00'] as $balance) {
+            $id = $this->borrow($book, 2)['id'];
+            $this->pay("/api/borrow-requests/{$id}", $card)->assertJsonPath('result', 'successful');
+            $this->assertEquals($balance, $this->cardBalance($card));
+        }
+
+        $id = $this->borrow($book, 2)['id'];
+        $this->pay("/api/borrow-requests/{$id}", $card)->assertJsonPath('result', 'insufficient_funds');
+        $this->assertEquals('19.00', $this->cardBalance($card));
+        $this->getJson("/api/borrow-requests/{$id}")->assertJsonPath('data.payment_status', 'unpaid');
+        $this->assertSame(4, $book->fresh()->reserved_quantity);
+    }
+
+    public function test_wrong_card_details_are_rejected_without_charging(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $id = $this->borrow(Book::factory()->create(['price' => 20]), 1)['id'];
+        $url = "/api/borrow-requests/{$id}";
+
+        $this->pay($url, '4111111111111111')->assertOk()->assertJsonPath('result', 'invalid_card');
+        $this->pay($url, '4242424242424242', '11/30')->assertJsonPath('result', 'invalid_card');
+        $this->pay($url, '4242424242424242', '12/30', '999')->assertJsonPath('result', 'invalid_card');
+
+        $this->assertEquals('100.00', $this->cardBalance('4242424242424242'));
+    }
+
     public function test_unfinished_payment_can_be_continued(): void
     {
         Sanctum::actingAs(User::factory()->create());
-        $id = $this->borrow(Book::factory()->create(), 1)['id'];
+        $id = $this->borrow(Book::factory()->create(['price' => 20]), 1)['id'];
         $url = "/api/borrow-requests/{$id}/payments";
 
         $paymentId = $this->postJson($url)->assertCreated()->json('payment.id');
@@ -71,7 +117,7 @@ class PaymentAndReturnTest extends TestCase
 
     public function test_paid_books_are_reserved_and_the_request_cannot_be_cancelled(): void
     {
-        $book = Book::factory()->create(['quantity' => 2]);
+        $book = Book::factory()->create(['quantity' => 2, 'price' => 20]);
         $urls = [];
 
         foreach (User::factory()->count(2)->create() as $user) {
@@ -85,6 +131,7 @@ class PaymentAndReturnTest extends TestCase
 
         Sanctum::actingAs(User::first());
         $this->pay($urls[0], '4242424242424242')->assertJsonPath('result', 'out_of_stock');
+        $this->assertEquals('60.00', $this->cardBalance('4242424242424242'));
         $this->getJson($urls[0])->assertJsonPath('data.payment_status', 'unpaid');
     }
 

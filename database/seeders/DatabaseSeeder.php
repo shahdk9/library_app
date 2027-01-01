@@ -14,6 +14,8 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->call(TestCardSeeder::class);
+
         User::factory()->owner()->create(['name' => 'Library Owner', 'mobile' => '0900000000']);
         User::factory()->create(['name' => 'Sara Ahmad', 'mobile' => '0911111111']);
         User::factory()->create(['name' => 'Mohammad Ali', 'mobile' => '0922222222']);

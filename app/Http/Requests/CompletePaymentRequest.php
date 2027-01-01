@@ -24,7 +24,6 @@ class CompletePaymentRequest extends FormRequest
                 'required',
                 'string',
                 'digits:16',
-                'in:4242424242424242,4000000000000002,4000000000009995',
             ],
 
             'expiry_date' => [

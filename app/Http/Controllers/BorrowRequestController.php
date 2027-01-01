@@ -310,7 +310,7 @@ class BorrowRequestController extends Controller
             if (! $this->checkAvailability($borrowRequest)) {
                 $result = 'out_of_stock';
             } else {
-                $result = $gateway->processPayment($card);
+                $result = $gateway->processPayment($card, (float) $payment->amount);
             }
 
             $success = $result === 'successful';
