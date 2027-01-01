@@ -22,7 +22,13 @@ class BookDetailsScreen extends StatefulWidget {
 }
 
 class _BookDetailsScreenState extends State<BookDetailsScreen> {
-  int selectedQuantity = 1;
+  late int selectedQuantity;
+
+  @override
+  void initState() {
+    super.initState();
+    selectedQuantity = widget.book.isAvailable ? 1 : 0;
+  }
 
   double get totalPrice =>
       widget.book.price * selectedQuantity;
@@ -42,357 +48,276 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     return KitabiTypography(
-      builder: _buildWithKitabiTypography,
+      builder: _buildScreen,
     );
   }
 
-  Widget _buildWithKitabiTypography(BuildContext context) {
+  Widget _buildScreen(BuildContext context) {
     final book = widget.book;
-    final arabic = AppStrings.isArabic;
     final theme = Theme.of(context);
 
     return Directionality(
       textDirection: AppStrings.textDirection,
-
       child: Scaffold(
         backgroundColor: _cream,
 
-        // ================= LIGHT HEADER =================
+        // ================= HEADER =================
 
-        appBar: AppBar(
-          backgroundColor: _cream,
+       appBar: AppBar(
+  backgroundColor: AppColors.darkBurgundy,
+  foregroundColor: _cream,
+  surfaceTintColor: Colors.transparent,
+  elevation: 0,
+  scrolledUnderElevation: 0,
+  centerTitle: true,
 
-          foregroundColor: AppColors.darkBurgundy,
+  leading: const BackButton(
+    color: _cream,
+  ),
 
-          surfaceTintColor: Colors.transparent,
+  iconTheme: const IconThemeData(
+    color: _cream,
+  ),
 
-          elevation: 0,
+  title: Text(
+    AppStrings.bookDetails,
+    style: TextStyle(
+      color: _cream,
+      fontFamily: KitabiTypography.headingFamily,
+      fontFamilyFallback:
+          KitabiTypography.headingFallback,
+      fontSize: 23,
+      fontWeight: FontWeight.w600,
+    ),
+  ),
+),
 
-          scrolledUnderElevation: 0,
+        // ================= CONTENT =================
 
-          centerTitle: true,
+        body: SingleChildScrollView(
+          child: Column(
+            children: [
+              _buildBookDisplay(book),
 
-          title: Text(
-            AppStrings.bookDetails,
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: 640,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      20, 22, 20, 28,
+                    ),
+                    child: Column(
+                      children: [
 
-            style: TextStyle(
-              color: AppColors.darkBurgundy,
-              fontFamily: KitabiTypography.headingFamily,
-              fontFamilyFallback:
-                  KitabiTypography.headingFallback,
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+                        // ================= TITLE =================
 
-          iconTheme: const IconThemeData(
-            color: AppColors.darkBurgundy,
-          ),
-        ),
-
-        // ================= BOOK DETAILS =================
-
-        body: DecoratedBox(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                _cream,
-                AppColors.background,
-              ],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-            ),
-          ),
-
-          child: SingleChildScrollView(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: 640,
-                ),
-
-                child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.stretch,
-
-                  children: [
-                    _BookDisplay(book: book),
-
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        19, 19, 19, 17,
-                      ),
-
-                      child: Column(
-                        crossAxisAlignment:
-                            CrossAxisAlignment.start,
-
-                        children: [
-                          Center(
-                            child: Text(
-                              book.name,
-
-                              textAlign: TextAlign.center,
-
-                              style: TextStyle(
-                                color: AppColors.darkBurgundy,
-                                fontSize: 29,
-
-                                fontFamily:
-                                    KitabiTypography.headingFamily,
-
-                                fontFamilyFallback:
-                                    KitabiTypography.headingFallback,
-
-                                fontStyle: arabic
-                                    ? FontStyle.normal
-                                    : FontStyle.italic,
-
-                                fontWeight: FontWeight.w600,
-
-                                height: 1.2,
-                              ),
-                            ),
+                        Text(
+                          book.name,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily:
+                                KitabiTypography.headingFamily,
+                            fontFamilyFallback:
+                                KitabiTypography.headingFallback,
+                            fontSize: 34,
+                            fontWeight: FontWeight.w600,
+                            fontStyle: AppStrings.isArabic
+                                ? FontStyle.normal
+                                : FontStyle.italic,
+                            color: AppColors.darkBurgundy,
+                            height: 1.2,
                           ),
+                        ),
 
-                          const SizedBox(height: 5),
+                        const SizedBox(height: 7),
 
-                          Center(
-                            child: Text(
-                              book.author,
-
-                              textAlign: TextAlign.center,
-
-                              style: const TextStyle(
-                                color: AppColors.textSecondary,
-                                fontSize: 13,
-                              ),
-                            ),
+                        Text(
+                          '${book.author} · ${book.category.name}',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium
+                              ?.copyWith(
+                            color: AppColors.textSecondary,
+                            fontSize: 14,
                           ),
+                        ),
 
-                          const SizedBox(height: 7),
+                        const SizedBox(height: 22),
 
-                          // Book information
+                        // ================= BOOK INFORMATION =================
 
-                          Center(
-                            child: Wrap(
-                              alignment: WrapAlignment.center,
-
-                              crossAxisAlignment:
-                                  WrapCrossAlignment.center,
-
-                              spacing: 9,
-
-                              runSpacing: 6,
-
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 15,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius:
+                                BorderRadius.circular(18),
+                          ),
+                          child: IntrinsicHeight(
+                            child: Row(
                               children: [
-                                _Metadata(
-                                  icon: Icons.menu_book_outlined,
-                                  value: book.pagesLabel,
-                                  label: AppStrings.pages,
+                                Expanded(
+                                  child: _buildStat(
+                                    book.pagesLabel,
+                                    AppStrings.pages,
+                                  ),
                                 ),
-
-                                _Metadata(
-                                  icon: Icons.library_books_outlined,
-                                  value: '${book.availableQuantity}',
-                                  label: AppStrings.availableQuantity,
+                                const VerticalDivider(
+                                  color: AppColors.border,
+                                  width: 1,
                                 ),
-
-                                _Metadata(
-                                  icon: Icons.payments_outlined,
-                                  value:
-                                      book.price.toStringAsFixed(2),
-                                  label: AppStrings.unitPrice,
+                                Expanded(
+                                  child: _buildStat(
+                                    '${book.availableQuantity}',
+                                    AppStrings.availableQuantity,
+                                  ),
+                                ),
+                                const VerticalDivider(
+                                  color: AppColors.border,
+                                  width: 1,
+                                ),
+                                Expanded(
+                                  child: _buildStat(
+                                    book.price.toStringAsFixed(2),
+                                    AppStrings.unitPrice,
+                                  ),
                                 ),
                               ],
                             ),
                           ),
+                        ),
 
-                          const SizedBox(height: 17),
+                        const SizedBox(height: 26),
 
-                          Text(
-                            AppStrings.category,
+                        // ================= DESCRIPTION =================
 
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                            ),
+                        Text(
+                          AppStrings.description,
+                          style: TextStyle(
+                            fontFamily:
+                                KitabiTypography.headingFamily,
+                            fontFamilyFallback:
+                                KitabiTypography.headingFallback,
+                            fontSize: 23,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.darkBurgundy,
                           ),
+                        ),
 
-                          const SizedBox(height: 7),
+                        const SizedBox(height: 10),
 
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 13,
-                              vertical: 5,
-                            ),
-
-                            decoration: BoxDecoration(
-                              color: AppColors.darkBurgundy,
-                              borderRadius:
-                                  BorderRadius.circular(8),
-                            ),
-
-                            child: Text(
-                              book.category.name,
-
-                              style: const TextStyle(
-                                color: _cream,
-                                fontSize: 13,
-                              ),
-                            ),
+                        Text(
+                          book.description ??
+                              AppStrings.noDescription,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium
+                              ?.copyWith(
+                            color: AppColors.textSecondary,
+                            fontSize: 14,
+                            height: 1.9,
                           ),
-
-                          const SizedBox(height: 16),
-
-                          Text(
-                            AppStrings.description,
-
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-
-                          const SizedBox(height: 5),
-
-                          Text(
-                            book.description ??
-                                AppStrings.noDescription,
-
-                            style: theme.textTheme.bodyMedium
-                                ?.copyWith(
-                              height: 1.75,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-
-                          const SizedBox(height: 17),
-
-                          const Divider(
-                            color: AppColors.border,
-                            height: 1,
-                          ),
-
-                          const SizedBox(height: 14),
-
-                          // Quantity
-
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  AppStrings.requestedQuantity,
-
-                                  style: theme.textTheme.titleMedium
-                                      ?.copyWith(
-                                    color: AppColors.darkBurgundy,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-
-                              const SizedBox(width: 8),
-
-                              buildQuantitySelector(),
-                            ],
-                          ),
-
-                          const SizedBox(height: 12),
-
-                          // Total price
-
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  AppStrings.total,
-
-                                  style: const TextStyle(
-                                    color: AppColors.textPrimary,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-
-                              Flexible(
-                                child: Text(
-                                  totalPrice.toStringAsFixed(2),
-
-                                  textAlign: TextAlign.end,
-
-                                  style: const TextStyle(
-                                    color: AppColors.primary,
-                                    fontSize: 21,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
         ),
 
-        // ================= ADD TO CART =================
+        // ================= BOTTOM BAR =================
 
-        bottomNavigationBar: SafeArea(
-          top: false,
-
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              20, 10, 20, 16,
+        bottomNavigationBar: Container(
+          decoration: const BoxDecoration(
+            color: _cream,
+            border: Border(
+              top: BorderSide(
+                color: AppColors.border,
+              ),
             ),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                16, 14, 16, 16,
+              ),
+              child: Center(
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: 600,
+                  ),
+                  child: Row(
+                    children: [
 
-            child: Center(
-              heightFactor: 1,
+                      // Quantity selector
 
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: 600,
-                ),
+                      _buildQuantitySelector(),
 
-                child: SizedBox(
-                  width: double.infinity,
+                      const SizedBox(width: 12),
 
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
+                      // Add to cart
 
-                      foregroundColor: _cream,
-
-                      minimumSize: const Size(0, 52),
-
-                      shape: const StadiumBorder(),
-
-                      elevation: 3,
-
-                      shadowColor:
-                          AppColors.primary.withAlpha(70),
-                    ),
-
-                    onPressed: !book.isAvailable
-                        ? null
-                        : () => Navigator.pop(
-                              context,
-                              selectedQuantity,
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: !book.isAvailable
+                              ? null
+                              : () => Navigator.pop(
+                                    context,
+                                    selectedQuantity,
+                                  ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor:
+                                AppColors.primary,
+                            foregroundColor:
+                                AppColors.textOnDark,
+                            disabledBackgroundColor:
+                                AppColors.border,
+                            disabledForegroundColor:
+                                AppColors.textSecondary,
+                            elevation: 0,
+                            minimumSize: const Size(0, 56),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 9,
                             ),
+                            shape: const StadiumBorder(),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                book.isAvailable
+                                    ? AppStrings.addToCart
+                                    : AppStrings.outOfStock,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
 
-                    icon: const Icon(
-                      Icons.shopping_bag_outlined,
-                      size: 20,
-                    ),
-
-                    label: Text(AppStrings.addToCart),
+                              if (book.isAvailable) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${AppStrings.total} '
+                                  '${totalPrice.toStringAsFixed(2)}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -403,41 +328,134 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
     );
   }
 
-  Widget buildQuantitySelector() {
+  // ================= BOOK DISPLAY =================
+
+  Widget _buildBookDisplay(BookModel book) {
     return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(
+        24, 15, 24, 30,
+      ),
+      decoration: const BoxDecoration(
+        gradient: RadialGradient(
+          center: Alignment(0, 0.15),
+          radius: 1.0,
+          colors: [
+            Color(0xFF87504A),
+            AppColors.primary,
+            AppColors.darkBurgundy,
+          ],
+          stops: [0, 0.55, 1],
+        ),
+        borderRadius: BorderRadius.vertical(
+          bottom: Radius.circular(26),
+        ),
+      ),
+      child: Center(
+        child: Container(
+          width: 156,
+          height: 226,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(5),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withAlpha(95),
+                blurRadius: 25,
+                offset: const Offset(7, 13),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(5),
+            child: BookCover(
+              book: book,
+              fit: BoxFit.contain,
+              placeholder: Container(
+                color: AppColors.surface,
+                child: const Icon(
+                  Icons.auto_stories_outlined,
+                  size: 55,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ================= STAT =================
+
+  Widget _buildStat(String value, String label) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              fontFamily: KitabiTypography.headingFamily,
+              fontFamilyFallback:
+                  KitabiTypography.headingFallback,
+              fontWeight: FontWeight.w700,
+              fontSize: 23,
+              color: AppColors.darkBurgundy,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 11,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ================= QUANTITY SELECTOR =================
+
+  Widget _buildQuantitySelector() {
+    return Container(
+      height: 56,
       decoration: BoxDecoration(
         color: _cream,
-
-        borderRadius: BorderRadius.circular(24),
-
+        borderRadius: BorderRadius.circular(30),
         border: Border.all(
           color: AppColors.border,
         ),
       ),
-
       child: Row(
         mainAxisSize: MainAxisSize.min,
-
         children: [
           IconButton(
             onPressed: selectedQuantity > 1
                 ? decreaseQuantity
                 : null,
-
-            icon: const Icon(Icons.remove),
+            icon: const Icon(Icons.remove, size: 18),
+            color: AppColors.darkBurgundy,
+            constraints: const BoxConstraints(
+              minWidth: 36,
+              minHeight: 44,
+            ),
+            padding: EdgeInsets.zero,
           ),
 
           SizedBox(
-            width: 25,
-
+            width: 22,
             child: Text(
               '$selectedQuantity',
-
               textAlign: TextAlign.center,
-
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium,
+              style: const TextStyle(
+                color: AppColors.darkBurgundy,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
 
@@ -446,233 +464,13 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
                 selectedQuantity < widget.book.availableQuantity
                     ? increaseQuantity
                     : null,
-
-            icon: const Icon(Icons.add),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ================= BOOK METADATA =================
-
-class _Metadata extends StatelessWidget {
-  const _Metadata({
-    required this.icon,
-    required this.value,
-    required this.label,
-  });
-
-  final IconData icon;
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-
-      children: [
-        Icon(
-          icon,
-          size: 13,
-          color: AppColors.primary,
-        ),
-
-        const SizedBox(width: 3),
-
-        Text(
-          '$value  $label',
-
-          style: const TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 11,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-// ================= DARK BOOK DISPLAY =================
-
-class _BookDisplay extends StatelessWidget {
-  const _BookDisplay({
-    required this.book,
-  });
-
-  final BookModel book;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-
-      padding: const EdgeInsets.fromLTRB(
-        24, 20, 24, 32,
-      ),
-
-      decoration: const BoxDecoration(
-        gradient: RadialGradient(
-          center: Alignment(0, -0.12),
-
-          radius: 0.9,
-
-          colors: [
-            Color(0xFF985947),
-            Color(0xFF69282B),
-            Color(0xFF421518),
-          ],
-
-          stops: [
-            0,
-            0.57,
-            1,
-          ],
-        ),
-      ),
-
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final coverWidth =
-              (constraints.maxWidth * 0.56)
-                  .clamp(130.0, 185.0)
-                  .toDouble();
-
-          final coverHeight = coverWidth * 1.42;
-
-          return Center(
-            child: SizedBox(
-              width: coverWidth + 12,
-
-              height: coverHeight + 10,
-
-              child: Stack(
-                clipBehavior: Clip.none,
-
-                children: [
-                  // Book pages and shadow
-
-                  Positioned.fill(
-                    left: 8,
-                    top: 7,
-
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8EBD9),
-
-                        borderRadius:
-                            BorderRadius.circular(6),
-
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withAlpha(100),
-                            blurRadius: 23,
-                            offset: const Offset(10, 14),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  // Main cover
-
-                  Positioned(
-                    left: 0,
-
-                    top: 0,
-
-                    width: coverWidth,
-
-                    height: coverHeight,
-
-                    child: Container(
-                      clipBehavior: Clip.antiAlias,
-
-                      decoration: BoxDecoration(
-                        color: AppColors.darkBurgundy,
-
-                        borderRadius:
-                            BorderRadius.circular(5),
-
-                        border: Border.all(
-                          color: Colors.black.withAlpha(40),
-                        ),
-                      ),
-
-                      child: Stack(
-                        fit: StackFit.expand,
-
-                        children: [
-                         BookCover(
-                         book: book,
-                         fit: BoxFit.contain,
-                        
-                           ),
-                          // Spine shadow
-
-                          Align(
-                            alignment: Alignment.centerLeft,
-
-                            child: IgnorePointer(
-                              child: Container(
-                                width: 8,
-
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: [
-                                      Colors.black.withAlpha(75),
-                                      Colors.transparent,
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            icon: const Icon(Icons.add, size: 18),
+            color: AppColors.darkBurgundy,
+            constraints: const BoxConstraints(
+              minWidth: 36,
+              minHeight: 44,
             ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _fallbackCover() {
-    return Padding(
-      padding: const EdgeInsets.all(14),
-
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-
-        children: [
-          const Icon(
-            Icons.auto_stories_outlined,
-            color: AppColors.textOnDark,
-            size: 46,
-          ),
-
-          const SizedBox(height: 13),
-
-          Text(
-            book.name,
-
-            textAlign: TextAlign.center,
-
-            maxLines: 4,
-
-            overflow: TextOverflow.ellipsis,
-
-            style: const TextStyle(
-              color: AppColors.textOnDark,
-              fontWeight: FontWeight.w700,
-              fontSize: 18,
-            ),
+            padding: EdgeInsets.zero,
           ),
         ],
       ),
