@@ -209,12 +209,17 @@ class _OrdersScreenState extends State<OrdersScreen> {
     }
   }
 
-  String getPaymentMethod(PaymentMethod method) {
-    switch (method) {
-      case PaymentMethod.card:
-        return AppStrings.card;
-    }
+  String getPaymentMethod(PaymentMethod? method) {
+  switch (method) {
+    case PaymentMethod.card:
+      return AppStrings.card;
+
+    case null:
+      return AppStrings.isArabic
+          ? 'لم تحدد بعد'
+          : 'Not selected yet';
   }
+}
 
   // ================= CANCEL ORDER =================
 

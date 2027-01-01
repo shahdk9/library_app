@@ -14,7 +14,7 @@ class OrderModel {
   final List<OrderItemModel> items;
   final DateTime orderDate;
   final String location;
-  final PaymentMethod paymentMethod;
+  final PaymentMethod? paymentMethod;
   final OrderStatus status;
   final PaymentStatus paymentStatus;
 
@@ -26,7 +26,7 @@ class OrderModel {
     required this.items,
     required this.orderDate,
     required this.location,
-    this.paymentMethod = PaymentMethod.card,
+    this.paymentMethod ,
     this.status = OrderStatus.preparing,
     this.paymentStatus = PaymentStatus.unpaid,
   });
@@ -59,7 +59,9 @@ class OrderModel {
           .toList(),
       orderDate: DateTime.parse(json['created_at'] as String),
       location: json['location'] as String,
-      paymentMethod: PaymentMethod.values.byName(
+      paymentMethod: json['payment_method'] == null
+    ? null
+    : PaymentMethod.values.byName(
         json['payment_method'] as String,
       ),
       status: OrderStatus.values.byName(json['status'] as String),
