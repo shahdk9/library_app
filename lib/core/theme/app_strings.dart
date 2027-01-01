@@ -511,4 +511,108 @@ class AppStrings {
   static String get telegramOpenError =>
       isArabic ? 'تعذر فتح تلغرام' : 'Could not open Telegram';
 
+
+   // ================= POINTS =================
+
+static String get points =>
+    isArabic ? 'النقاط' : 'Points';
+
+static String get myPoints =>
+    isArabic ? 'نقاطي' : 'My Points';
+
+static String get pointsBalance =>
+    isArabic ? 'رصيد نقاطي' : 'My Points Balance';
+
+static String get pointsHistory =>
+    isArabic ? 'سجل النقاط' : 'Points History';
+
+static String get viewPointsHistory =>
+    isArabic ? 'عرض سجل النقاط' : 'View Points History';
+
+static String get pointsEarned =>
+    isArabic ? 'اكتساب نقاط' : 'Points Earned';
+
+static String get pointsRedeemed =>
+    isArabic ? 'استخدام نقاط' : 'Points Redeemed';
+
+static String get emptyPointsHistory =>
+    isArabic
+        ? 'لا توجد حركات نقاط حتى الآن'
+        : 'No points transactions yet';
+
+static String get pointsLoadError =>
+    isArabic
+        ? 'تعذر تحميل النقاط'
+        : 'Unable to load points';
+
+static String get pointsHowToEarn =>
+    isArabic
+        ? 'كيف أكتسب النقاط؟'
+        : 'How do I earn points?';
+
+static String get pointsDescription =>
+    isArabic
+        ? 'اكتسب 10% من قيمة الكتب المدفوعة بالبطاقة '
+          'عند إرجاعها في موعدها. '
+          'تنخفض النقاط عند التأخير، '
+          'ويمكن استخدامها لدفع الطلبات القادمة.'
+        : 'Earn 10% of the value of books paid by card '
+          'when returned on time. '
+          'Late returns reduce earned points. '
+          'Use points to pay for future orders.';
+
+static String get pointsLoadMore =>
+    isArabic ? 'عرض المزيد' : 'Load More';
+
+// ================= PAYMENT =================
+
+static String get payWithPoints =>
+    isArabic ? 'الدفع بالنقاط' : 'Pay with Points';
+
+static String get payWithCard =>
+    isArabic ? 'الدفع بالبطاقة' : 'Pay with Card';
+
+static String get paymentAfterConfirmation =>
+    isArabic
+        ? 'الدفع بعد تأكيد الطلب'
+        : 'Payment after order confirmation';
+
+static String get insufficientPoints =>
+    isArabic
+        ? 'رصيد النقاط غير كافٍ'
+        : 'Insufficient points balance';
+
+static String get requiredPoints =>
+    isArabic ? 'النقاط المطلوبة' : 'Required Points';
+
+static String get remainingPoints =>
+    isArabic
+        ? 'الرصيد بعد الدفع'
+        : 'Balance after payment';
+
+static String get confirmPointsPayment =>
+    isArabic
+        ? 'تأكيد الدفع بالنقاط'
+        : 'Confirm Points Payment';
+
+static String pointsPaymentMessage(double amount) =>
+    isArabic
+        ? 'سيتم خصم ${amount.toStringAsFixed(2)} نقطة من رصيدك.'
+        : '${amount.toStringAsFixed(2)} points will be deducted.';
+
+static String get pointsPaymentSuccess =>
+    isArabic
+        ? 'تم الدفع بالنقاط بنجاح'
+        : 'Points payment successful';
+
+static String get paymentFailed =>
+    isArabic
+        ? 'تعذر إتمام الدفع، تحققي من حالة الطلب'
+        : 'Unable to complete payment. Check order status.';
+
+static String get createOrderError =>
+    isArabic
+        ? 'تعذر إنشاء الطلب، تحققي من البيانات والكميات'
+        : 'Unable to create order. Check details and quantities.';   
+
 }

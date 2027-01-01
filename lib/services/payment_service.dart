@@ -1,6 +1,7 @@
 import '../core/network/api_constants.dart';
 import '../core/network/api_service.dart';
 import '../models/payment_model.dart';
+import '../models/order_model.dart';
 
 class PaymentService {
   final ApiService _apiService;
@@ -11,15 +12,7 @@ class PaymentService {
     required int orderId,
     required TestCardDetails card,
   }) async {
-    const testCards = {
-      '4242424242424242',
-      '4000000000000002',
-      '4000000000009995',
-    };
-
-    if (!testCards.contains(card.cardNumber)) {
-      return CardPaymentResult.invalidCard;
-    }
+    
 
     final startResponse =
         await _apiService.dio.post<Map<String, dynamic>>(
@@ -54,5 +47,24 @@ class PaymentService {
       'out_of_stock' => CardPaymentResult.outOfStock,
       _ => throw const FormatException('Unknown payment result'),
     };
+  }
+
+  Future<OrderModel> payWithPoints(int orderId) async {
+    final response =
+        await _apiService.dio.post<Map<String, dynamic>>(
+      ApiConstants.payWithPoints(orderId),
+    );
+
+    final data = response.data;
+
+    if (data == null) {
+      throw const FormatException(
+        'Empty points payment response',
+      );
+    }
+
+    return OrderModel.fromJson(
+      Map<String, dynamic>.from(data['data'] as Map),
+    );
   }
 }
