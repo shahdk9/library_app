@@ -7,6 +7,7 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\PasswordResetController;
+use App\Http\Controllers\PointTransactionController;
 use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,6 +21,7 @@ Route::middleware('throttle:10,1')->group(function () {
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/categories/{category}', [CategoryController::class, 'show']);
 Route::get('/books', [BookController::class, 'index']);
+Route::get('/books/recent', [BookController::class, 'recentlyAdded']);
 Route::get('/books/{book}', [BookController::class, 'show']);
 
 Route::middleware('auth:sanctum')->group(function () {
@@ -37,11 +39,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/cart/{cart}', [CartController::class, 'update']);
     Route::delete('/cart/{cart}', [CartController::class, 'destroy']);
 
+    Route::get('/points', [PointTransactionController::class, 'index']);
+
     Route::get('/borrow-requests', [BorrowRequestController::class, 'index']);
     Route::post('/borrow-requests', [BorrowRequestController::class, 'store']);
     Route::get('/borrow-requests/{borrowRequest}', [BorrowRequestController::class, 'show']);
     Route::patch('/borrow-requests/{borrowRequest}/status', [BorrowRequestController::class, 'updateStatus']);
     Route::patch('/borrow-requests/{borrowRequest}/receive', [BorrowRequestController::class, 'confirmReceipt']);
+    Route::post('/borrow-requests/{borrowRequest}/pay-with-points', [BorrowRequestController::class, 'payWithPoints']);
     Route::post('/borrow-requests/{borrowRequest}/payments', [BorrowRequestController::class, 'initiatePayment']);
     Route::post('/borrow-requests/{borrowRequest}/payments/{payment}/complete', [BorrowRequestController::class, 'completePayment']);
 
