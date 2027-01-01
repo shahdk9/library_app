@@ -8,6 +8,9 @@ import 'package:library_app/views/widgets/logout_dialog.dart';
 import 'package:get/get.dart';
 import 'package:library_app/controllers/auth_controller.dart';
 
+import '../widgets/points_balance_card.dart';
+import 'points_screen.dart';
+
 class ProfileScreen extends StatelessWidget {
   final VoidCallback onOrdersPressed;
   final VoidCallback onFavoritesPressed;
@@ -119,8 +122,34 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
 
-          const SizedBox(height: 28),
+          const SizedBox(height: 16),
 
+          Obx(() {
+            final user = authController.currentUser.value;
+
+            if (user == null || user.isAdmin) {
+              return const SizedBox.shrink();
+            }
+
+            return PointsBalanceCard(
+              pointsBalance: user.pointsBalance,
+
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const PointsScreen()),
+                );
+
+                try {
+                  await authController.refreshUser();
+                } catch (error) {
+                  debugPrint('Points refresh error: $error');
+                }
+              },
+            );
+          }),
+
+          const SizedBox(height: 28),
           // ================= PERSONAL INFORMATION =================
           Text(
             AppStrings.personalInformation,

@@ -4,7 +4,7 @@ enum OrderStatus { preparing, sent, received, cancelled }
 
 enum PaymentStatus { unpaid, paid }
 
-enum PaymentMethod { card }
+enum PaymentMethod { card, points }
 
 class OrderModel {
   final int? id;

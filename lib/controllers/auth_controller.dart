@@ -282,4 +282,16 @@ class AuthController extends GetxController {
             : AppStrings.unexpectedError;
     }
   }
+
+  Future<void> refreshUser() async {
+    final currentToken = _token;
+
+    if (currentToken == null) return;
+
+    final user = await _authService.me(currentToken);
+
+    if (_token == currentToken) {
+      currentUser.value = user;
+    }
+  }
 }

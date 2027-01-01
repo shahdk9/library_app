@@ -679,10 +679,14 @@ class _OrdersState extends State<OrdersScreen> {
                 order.location,
               ),
               _info(
-                Icons.credit_card_outlined,
-                AppStrings.paymentMethod,
-                AppStrings.card,
-              ),
+                   Icons.credit_card_outlined,
+                   AppStrings.paymentMethod,
+                    switch (order.paymentMethod) {
+                     PaymentMethod.card => AppStrings.card,
+                      PaymentMethod.points => AppStrings.points,
+                          null => tr('لم تحدد بعد', 'Not selected yet'),
+  },
+),
             ],
           ),
 

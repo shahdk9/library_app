@@ -31,6 +31,7 @@ import '../auth/login_screen.dart';
 import '../auth/register_screen.dart';
 import '../../services/payment_service.dart';
 import 'card_payment_screen.dart';
+import '../widgets/payment_method_selector.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -550,31 +551,182 @@ Future<void> openCart() async {
       ),
     );
   }
+  Future<PaymentMethod?> _selectPaymentMethod(
+  OrderModel order,
+  double pointsBalance,
+) {
+  PaymentMethod selected = PaymentMethod.card;
 
-  Future<void> _openOrderPayment(OrderModel order) async {
+  return showModalBottomSheet<PaymentMethod>(
+    context: context,
+    backgroundColor: AppColors.background,
+    isScrollControlled: true,
+    builder: (sheetContext) {
+      return StatefulBuilder(
+        builder: (context, setSheetState) {
+          return Directionality(
+            textDirection: AppStrings.textDirection,
+            child: SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      AppStrings.paymentMethod,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primary,
+                      ),
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    PaymentMethodSelector(
+                      selectedMethod: selected,
+                      pointsBalance: pointsBalance,
+                      totalPrice: order.totalPrice,
+                      onChanged: (method) {
+                        setSheetState(() {
+                          selected = method;
+                        });
+                      },
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.pop(
+                            sheetContext,
+                            selected,
+                          );
+                        },
+                        child: Text(AppStrings.confirm),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    },
+  );
+}
+
+  Future<void> _openOrderPayment(
+  OrderModel order, {
+  PaymentMethod? selectedMethod,
+}) async {
   if (!_requireAccount()) return;
   if (_openingPayment || order.id == null) return;
   if (!order.canBeCancelled) return;
 
   _openingPayment = true;
 
+  final auth = Get.find<AuthController>();
+
   try {
-    final paid = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => CardPaymentScreen(
-          amount: order.totalPrice,
-          onPay: (card) => _paymentService.payOrder(
-            orderId: order.id!,
-            card: card,
+    double pointsBalance = 0;
+
+    if (selectedMethod != PaymentMethod.card) {
+      try {
+        await auth.refreshUser();
+        pointsBalance =
+            auth.currentUser.value?.pointsBalance ?? 0.0;
+      } catch (error) {
+        debugPrint('Points refresh error: $error');
+
+        if (!mounted) return;
+
+        if (selectedMethod == PaymentMethod.points) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(AppStrings.pointsLoadError)),
+          );
+          return;
+        }
+      }
+    }
+
+    if (!mounted) return;
+
+    final method = selectedMethod ??
+        await _selectPaymentMethod(order, pointsBalance);
+
+    if (!mounted || method == null) return;
+
+    OrderModel updatedOrder;
+
+    // ================= CARD PAYMENT =================
+
+    if (method == PaymentMethod.card) {
+      final paid = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => CardPaymentScreen(
+            amount: order.totalPrice,
+            onPay: (card) => _paymentService.payOrder(
+              orderId: order.id!,
+              card: card,
+            ),
           ),
         ),
-      ),
-    );
+      );
 
-    if (!mounted || paid != true) return;
+      if (!mounted || paid != true) return;
 
-    final updatedOrder = await _orderService.getOrder(order.id!);
+      updatedOrder =
+          await _orderService.getOrder(order.id!);
+
+    } else {
+
+      // ================= POINTS PAYMENT =================
+
+      final requiredPoints =
+          (order.totalPrice * 100).round() / 100;
+
+      if (pointsBalance < requiredPoints) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppStrings.insufficientPoints),
+          ),
+        );
+        return;
+      }
+
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: AppColors.background,
+          title: Text(AppStrings.confirmPointsPayment),
+          content: Text(
+            AppStrings.pointsPaymentMessage(requiredPoints),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () =>
+                  Navigator.pop(dialogContext, false),
+              child: Text(AppStrings.cancel),
+            ),
+            ElevatedButton(
+              onPressed: () =>
+                  Navigator.pop(dialogContext, true),
+              child: Text(AppStrings.confirm),
+            ),
+          ],
+        ),
+      );
+
+      if (!mounted || confirmed != true) return;
+
+      updatedOrder =
+          await _paymentService.payWithPoints(order.id!);
+    }
 
     if (!mounted) return;
 
@@ -588,48 +740,77 @@ Future<void> openCart() async {
       }
     });
 
-    await _loadCatalog();
+    if (method == PaymentMethod.points) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppStrings.pointsPaymentSuccess),
+        ),
+      );
+    }
+
+    try {
+      await auth.refreshUser();
+    } catch (error) {
+      debugPrint('User refresh error: $error');
+    }
+
+    if (mounted) {
+      await _loadCatalog();
+    }
+
   } catch (error) {
-    debugPrint('Payment refresh error: $error');
+    debugPrint('Payment error: $error');
 
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          AppStrings.isArabic
-              ? 'تعذر تحديث حالة الطلب، افتحي طلباتي مجدداً'
-              : 'Unable to refresh order. Reopen My Orders.',
-        ),
-      ),
+      SnackBar(content: Text(AppStrings.paymentFailed)),
     );
+
   } finally {
     _openingPayment = false;
   }
 }
 
   Future<void> openCheckout() async {
-    if (!_requireAccount()) return;
-    final order = await Navigator.push<OrderModel>(
-      context,
-      MaterialPageRoute(
-        builder: (context) => CheckoutScreen(
-          cartItems: cartItems,
-        onSubmitOrder: _cartService.checkout,        ),
-      ),
-    );
+  if (!_requireAccount()) return;
 
-    if (!mounted || order == null) return;
+  final auth = Get.find<AuthController>();
 
-    setState(() {
-      orders.insert(0, order);
-      cartItems.clear();
-    });
-
-    Navigator.pop(context);
-
-await _openOrderPayment(order);
+  try {
+    await auth.refreshUser();
+  } catch (error) {
+    debugPrint('User refresh error: $error');
   }
+
+  if (!mounted) return;
+
+  final result = await Navigator.push<CheckoutResult>(
+    context,
+    MaterialPageRoute(
+      builder: (context) => CheckoutScreen(
+        cartItems: cartItems,
+        onSubmitOrder: _cartService.checkout,
+        pointsBalance:
+            auth.currentUser.value?.pointsBalance ?? 0.0,
+      ),
+    ),
+  );
+
+  if (!mounted || result == null) return;
+
+  setState(() {
+    orders.insert(0, result.order);
+    cartItems.clear();
+  });
+
+  Navigator.pop(context);
+
+  await _openOrderPayment(
+    result.order,
+    selectedMethod: result.selectedMethod,
+  );
+}
 
   @override
   void dispose() {
@@ -794,12 +975,19 @@ await _openOrderPayment(order);
           indicatorColor: AppColors.primary,
           height: 70,
 
-          onDestinationSelected: (index) {
-            setState(() {
-              selectedIndex = index;
-            });
-          },
+         onDestinationSelected: (index) async {
+  setState(() {
+    selectedIndex = index;
+  });
 
+  if (index == 1 && !_isGuest) {
+    try {
+      await Get.find<AuthController>().refreshUser();
+    } catch (error) {
+      debugPrint('Profile refresh error: $error');
+    }
+  }
+},
           destinations: const [
             NavigationDestination(
               icon: Icon(Icons.home_outlined, color: AppColors.primary),

@@ -7,29 +7,37 @@ import '../../core/theme/kitabi_typography.dart';
 import '../../models/cart_item_model.dart';
 import '../../models/order_item_model.dart';
 import '../../models/order_model.dart';
+import '../widgets/payment_method_selector.dart';
+
+class CheckoutResult {
+  final OrderModel order;
+  final PaymentMethod selectedMethod;
+
+  const CheckoutResult({required this.order, required this.selectedMethod});
+}
 
 class CheckoutScreen extends StatefulWidget {
   final List<CartItemModel> cartItems;
+  final double pointsBalance;
 
-  final Future<OrderModel> Function(OrderModel)
-      onSubmitOrder;
+  final Future<OrderModel> Function(OrderModel) onSubmitOrder;
 
   const CheckoutScreen({
     super.key,
     required this.cartItems,
     required this.onSubmitOrder,
+    required this.pointsBalance,
   });
 
   @override
-  State<CheckoutScreen> createState() =>
-      _CheckoutScreenState();
+  State<CheckoutScreen> createState() => _CheckoutScreenState();
 }
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
-  final TextEditingController locationController =
-      TextEditingController();
+  final TextEditingController locationController = TextEditingController();
 
   bool _submitting = false;
+  PaymentMethod _selectedMethod = PaymentMethod.card;
 
   double get totalPrice {
     return widget.cartItems.fold<double>(
@@ -43,17 +51,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Future<void> selectDueDate(CartItemModel item) async {
     final today = DateUtils.dateOnly(DateTime.now());
 
-    final tomorrow = today.add(
-      const Duration(days: 1),
-    );
+    final tomorrow = today.add(const Duration(days: 1));
 
-    final lastDate = today.add(
-      const Duration(days: 365),
-    );
+    final lastDate = today.add(const Duration(days: 365));
 
     final currentDate = item.dueDate;
 
-    final initialDate = currentDate != null &&
+    final initialDate =
+        currentDate != null &&
             !currentDate.isBefore(tomorrow) &&
             !currentDate.isAfter(lastDate)
         ? currentDate
@@ -85,11 +90,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (widget.cartItems.isEmpty) return;
 
     if (location.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppStrings.requiredField),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(AppStrings.requiredField)));
 
       return;
     }
@@ -97,29 +99,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final today = DateUtils.dateOnly(DateTime.now());
 
     if (widget.cartItems.any(
-      (item) => item.dueDate == null ||
-          !item.dueDate!.isAfter(today),
+      (item) => item.dueDate == null || !item.dueDate!.isAfter(today),
     )) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppStrings.returnDateRequired,
-          ),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(AppStrings.returnDateRequired)));
 
       return;
     }
 
     for (final item in widget.cartItems) {
-      if (item.quantity <= 0 ||
-          item.quantity > item.book.availableQuantity) {
+      if (item.quantity <= 0 || item.quantity > item.book.availableQuantity) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppStrings.insufficientQuantity,
-            ),
-          ),
+          SnackBar(content: Text(AppStrings.insufficientQuantity)),
         );
 
         return;
@@ -148,13 +139,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     });
 
     try {
-      final savedOrder =
-          await widget.onSubmitOrder(order);
+      final savedOrder = await widget.onSubmitOrder(order);
 
       if (!mounted) return;
 
-      Navigator.pop(context, savedOrder);
-
+      Navigator.pop(
+        context,
+        CheckoutResult(order: savedOrder, selectedMethod: _selectedMethod),
+      );
     } catch (error) {
       debugPrint('Create order error: $error');
 
@@ -162,11 +154,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            AppStrings.isArabic
-                ? 'تعذر إنشاء الطلب، تحققي من البيانات والكميات'
-                : 'Unable to create order. Check details and quantities.',
-          ),
+         content: Text(AppStrings.createOrderError),
         ),
       );
     } finally {
@@ -186,9 +174,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return KitabiTypography(
-      builder: _buildWithKitabiTypography,
-    );
+    return KitabiTypography(builder: _buildWithKitabiTypography);
   }
 
   Widget _buildWithKitabiTypography(BuildContext context) {
@@ -199,7 +185,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         backgroundColor: AppColors.background,
 
         // ================= HEADER =================
-
         appBar: AppBar(
           title: Text(
             AppStrings.checkout,
@@ -207,8 +192,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             style: TextStyle(
               color: const Color(0xFFF8EBD9),
               fontFamily: KitabiTypography.headingFamily,
-              fontFamilyFallback:
-                  KitabiTypography.headingFallback,
+              fontFamilyFallback: KitabiTypography.headingFallback,
               fontSize: 22,
               fontWeight: FontWeight.w700,
             ),
@@ -221,14 +205,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           scrolledUnderElevation: 0,
           centerTitle: true,
 
-          iconTheme: const IconThemeData(
-            color: Color(0xFFF8EBD9),
-            size: 24,
-          ),
+          iconTheme: const IconThemeData(color: Color(0xFFF8EBD9), size: 24),
         ),
 
         // ================= CHECKOUT CONTENT =================
-
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
 
@@ -263,7 +243,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               const SizedBox(height: 25),
 
               // ================= RETURN DATE =================
-
               Text(
                 AppStrings.returnDate,
 
@@ -277,16 +256,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
               ...widget.cartItems.map((item) {
                 return Card(
-                  margin: const EdgeInsets.only(
-                    bottom: 12,
-                  ),
+                  margin: const EdgeInsets.only(bottom: 12),
 
                   child: Padding(
                     padding: const EdgeInsets.all(12),
 
                     child: Column(
-                      crossAxisAlignment:
-                          CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
 
                       children: [
                         Text(
@@ -305,16 +281,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               ? null
                               : () => selectDueDate(item),
 
-                          icon: const Icon(
-                            Icons.calendar_month,
-                          ),
+                          icon: const Icon(Icons.calendar_month),
 
                           label: Text(
                             item.dueDate == null
                                 ? AppStrings.selectReturnDate
                                 : '${item.dueDate!.day}/'
-                                  '${item.dueDate!.month}/'
-                                  '${item.dueDate!.year}',
+                                      '${item.dueDate!.month}/'
+                                      '${item.dueDate!.year}',
                           ),
                         ),
                       ],
@@ -326,7 +300,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               const SizedBox(height: 25),
 
               // ================= PAYMENT METHOD =================
-
               Text(
                 AppStrings.paymentMethod,
 
@@ -338,34 +311,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
               const SizedBox(height: 10),
 
-              Card(
-                color: AppColors.surface,
-
-                child: ListTile(
-                  leading: const Icon(
-                    Icons.credit_card,
-                    color: AppColors.primary,
-                  ),
-
-                  title: Text(AppStrings.card),
-
-                  subtitle: Text(
-                    AppStrings.isArabic
-                        ? 'الدفع بعد تأكيد الطلب'
-                        : 'Payment after order confirmation',
-                  ),
-
-                  trailing: const Icon(
-                    Icons.check_circle,
-                    color: AppColors.primary,
-                  ),
-                ),
+              PaymentMethodSelector(
+                selectedMethod: _selectedMethod,
+                pointsBalance: widget.pointsBalance,
+                totalPrice: totalPrice,
+                enabled: !_submitting,
+                onChanged: (method) {
+                  setState(() {
+                    _selectedMethod = method;
+                  });
+                },
               ),
 
               const SizedBox(height: 25),
 
               // ================= TOTAL =================
-
               Text(
                 '${AppStrings.total}: '
                 '${totalPrice.toStringAsFixed(2)}',
@@ -379,13 +339,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               const SizedBox(height: 25),
 
               // ================= CONFIRM BUTTON =================
-
               SizedBox(
                 width: double.infinity,
 
                 child: ElevatedButton(
-                  onPressed:
-                      _submitting ? null : confirmOrder,
+                  onPressed: _submitting ? null : confirmOrder,
 
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,

@@ -1,6 +1,7 @@
 import '../core/network/api_constants.dart';
 import '../core/network/api_service.dart';
 import '../models/payment_model.dart';
+import '../models/order_model.dart';
 
 class PaymentService {
   final ApiService _apiService;
@@ -55,4 +56,16 @@ class PaymentService {
       _ => throw const FormatException('Unknown payment result'),
     };
   }
+
+Future<OrderModel> payWithPoints(int orderId) async {
+  final response = await _apiService.dio
+      .post<Map<String, dynamic>>(
+    ApiConstants.payWithPoints(orderId),
+  );
+
+  return OrderModel.fromJson(
+    Map<String, dynamic>.from(response.data!['data'] as Map),
+  );
+}
+
 }
