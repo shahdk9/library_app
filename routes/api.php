@@ -10,6 +10,7 @@ use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PointTransactionController;
 use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AdminUserController;
 
 Route::middleware('throttle:10,1')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
@@ -64,5 +65,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('/reports/borrowed-books', [ReportController::class, 'borrowedBooks']);
         Route::get('/reports/borrow-requests', [ReportController::class, 'borrowRequests']);
+        Route::get('/users', [AdminUserController::class, 'index']);
     });
 });
