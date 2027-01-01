@@ -7,6 +7,21 @@ import '../models/category_model.dart';
 class CatalogService {
   final ApiService _apiService;
 
+Future<List<BookModel>> getRecentBooks() async {
+  final response = await _apiService.dio
+      .get<Map<String, dynamic>>(
+    ApiConstants.recentBooks,
+  );
+
+  final items = response.data!['data'] as List;
+
+  return items.map((item) {
+    return BookModel.fromJson(
+      Map<String, dynamic>.from(item as Map),
+    );
+  }).toList();
+}
+
   CatalogService(this._apiService);
   Future<BookModel> getBook(int bookId) async {
   final response =

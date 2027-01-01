@@ -50,6 +50,7 @@ class _MainScreenState extends State<MainScreen> {
   bool _cartBusy = false;
 
   List<BookModel> _catalogBooks = [];
+  List<BookModel>? _recentBooks;
 
   List<CategoryModel> _catalogCategories = [];
 
@@ -145,38 +146,44 @@ class _MainScreenState extends State<MainScreen> {
         .showSnackBar(SnackBar(content: Text(AppStrings.isArabic ? ar : en)));
   }
 
-  Future<void> _loadCatalog() async {
-    setState(() {
-      _catalogLoading = true;
-      _catalogFailed = false;
-    });
+ Future<void> _loadCatalog() async {
+  setState(() {
+    _catalogLoading = true;
+    _catalogFailed = false;
+  });
+
+  try {
+    final categories = await _catalogService.getCategories();
+    final books = await _catalogService.getBooks();
+
+    List<BookModel>? recentBooks;
 
     try {
-      final categories = await _catalogService.getCategories();
-
-      final books = await _catalogService.getBooks();
-
-      if (!mounted) return;
-
-      setState(() {
-        _catalogCategories = categories;
-        _catalogBooks = books;
-        _catalogLoading = false;
-      });
-
-      debugPrint('Categories: ${categories.length}');
-      debugPrint('Books: ${books.length}');
+      recentBooks = await _catalogService.getRecentBooks();
+      debugPrint('Recent books: ${recentBooks.length}');
     } catch (error) {
-      debugPrint('Catalog load error: $error');
-
-      if (!mounted) return;
-
-      setState(() {
-        _catalogLoading = false;
-        _catalogFailed = true;
-      });
+      debugPrint('Recent books error: $error');
     }
+
+    if (!mounted) return;
+
+    setState(() {
+      _catalogCategories = categories;
+      _catalogBooks = books;
+      _recentBooks = recentBooks;
+      _catalogLoading = false;
+    });
+  } catch (error) {
+    debugPrint('Catalog load error: $error');
+
+    if (!mounted) return;
+
+    setState(() {
+      _catalogLoading = false;
+      _catalogFailed = true;
+    });
   }
+}
 
   late final FavoriteService _favoriteService;
 
@@ -747,6 +754,7 @@ await _openOrderPayment(order);
     final pages = [
       HomeScreen(
         books: _catalogBooks,
+        recentBooks: _recentBooks,
         categories: _catalogCategories,
 
         catalogLoading: _catalogLoading,

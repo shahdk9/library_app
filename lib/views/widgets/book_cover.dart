@@ -74,11 +74,14 @@ class BookCover extends StatelessWidget {
     if (image.startsWith('http://') ||
         image.startsWith('https://')) {
       return Image.network(
-        image,
-        fit: fit,
-
-        errorBuilder: (_, __, ___) => _localCover(),
-      );
+  image,
+  fit: fit,
+  webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+  errorBuilder: (context, error, stackTrace) {
+    debugPrint('Cover error: $error');
+    return _localCover();
+  },
+);
     }
 
     return Image.asset(

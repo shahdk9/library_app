@@ -14,6 +14,7 @@ const _goldTrim = Color(0xFFD8B365);
 
 class HomeScreen extends StatefulWidget {
   final List<BookModel> books;
+  final List<BookModel>? recentBooks;
   final List<CategoryModel> categories;
 
   final bool catalogLoading;
@@ -32,6 +33,7 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.books,
+    this.recentBooks,
     required this.categories,
     required this.catalogLoading,
     required this.catalogFailed,
@@ -92,6 +94,13 @@ class _HomeScreenState extends State<HomeScreen> {
   // ================= LATEST BOOKS =================
 
   List<BookModel> get latestBooks {
+if (widget.recentBooks != null) {
+  return widget.recentBooks!
+      .where((book) => book.isAvailable)
+      .take(3)
+      .toList();
+}
+
     final books = widget.books
         .where((book) => book.isAvailable)
         .toList();

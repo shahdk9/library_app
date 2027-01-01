@@ -11,6 +11,7 @@ class ApiConstants {
   static const String me = 'me';
 
   static const String books = 'books';
+  static const String recentBooks = 'books/recent';
   static const String categories = 'categories';
   static const String favorites = 'favorites';
   static const String borrowRequests = 'borrow-requests';
