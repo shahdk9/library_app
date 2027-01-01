@@ -6,8 +6,11 @@ use App\Http\Requests\StoreCartRequest;
 use App\Http\Resources\CartResource;
 use App\Models\Book;
 use App\Models\Cart;
+use App\Models\User;
+use App\Notifications\NewOrderNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use App\Http\Requests\StoreBorrowRequest;
 use App\Http\Resources\BorrowRequestResource;
@@ -231,6 +234,11 @@ class CartController extends Controller
             Cart::where('user_id', $user->id)
                 ->whereIn('id', $items->pluck('id'))
                 ->delete();
+
+            Notification::send(
+                User::where('role', 'owner')->get(),
+                new NewOrderNotification($borrowRequest)
+            );
 
             return $borrowRequest;
 

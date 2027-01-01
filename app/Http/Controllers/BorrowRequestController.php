@@ -13,10 +13,14 @@ use App\Models\Book;
 use App\Models\BorrowRequest;
 use App\Models\BorrowRequestItem;
 use App\Models\Payment;
+use App\Models\User;
+use App\Notifications\NewOrderNotification;
+use App\Notifications\OrderSentNotification;
 use App\Services\FakePaymentGateway;
 use App\Services\PointService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -84,6 +88,11 @@ class BorrowRequestController extends Controller
 
                 ]);
             }
+
+            Notification::send(
+                User::where('role', 'owner')->get(),
+                new NewOrderNotification($borrowRequest)
+            );
 
             return $borrowRequest;
         });
@@ -173,6 +182,10 @@ class BorrowRequestController extends Controller
             $borrowRequest->update([
                 'status' => $status,
             ]);
+
+            if ($status === 'sent') {
+                $borrowRequest->user->notify(new OrderSentNotification($borrowRequest));
+            }
 
             return $borrowRequest;
         });

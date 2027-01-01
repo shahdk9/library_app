@@ -70,7 +70,7 @@ php artisan telegram:listen
 | 422 | بيانات غلط، والتفاصيل جوا `errors` |
 | 429 | محاولات كتير، جرب بعد دقيقة |
 
-## الروابط (36)
+## الروابط (43)
 
 ### للكل
 
@@ -83,6 +83,7 @@ php artisan telegram:listen
 | GET | `/categories` | |
 | GET | `/categories/{id}` | |
 | GET | `/books` | اختياري: `search`, `category_id`, `per_page`, `page` |
+| GET | `/books/recent` | آخر 10 كتب انضافت |
 | GET | `/books/{id}` | |
 
 - الموبايل بشكل `09xxxxxxxx`، وكلمة السر 8 محارف على الأقل.
@@ -114,6 +115,11 @@ php artisan telegram:listen
 | GET | `/favorites` | كتب المفضلة، الأحدث أول |
 | POST | `/favorites/{id}` | إضافة كتاب للمفضلة، و`id` هو رقم الكتاب |
 | DELETE | `/favorites/{id}` | حذف كتاب من المفضلة |
+| POST | `/borrow-requests/{id}/pay-with-points` | دفع الطلب كامل بالنقاط |
+| GET | `/points` | سجل النقاط، ومعه `points_balance` |
+| GET | `/notifications` | الإشعارات، الأحدث أول، ومعها `unread_count`. اختياري: `per_page`, `page` |
+| PATCH | `/notifications/{id}/read` | تعليم إشعار كمقروء |
+| PATCH | `/notifications/read-all` | تعليم كل الإشعارات كمقروءة |
 
 مثال طلب استعارة:
 
@@ -128,7 +134,8 @@ php artisan telegram:listen
 
 - `status`: `preparing` أو `sent` أو `received` أو `cancelled`.
 - `due_date` بينبعت وبيرجع بشكل `2027-01-20`.
-- `payment_status`: `unpaid` أو `paid`. الدفع بالبطاقة بس، فما في داعي لإرسال `payment_method`.
+- `payment_status`: `unpaid` أو `paid`.
+- `payment_method`: `null` قبل الدفع، وبعده `card` أو `points`. الباك بيحطها لحاله.
 - كمية الكتاب بتنحجز لما يندفع الطلب، وبتنقص من المخزون لما يصير `sent`. الطلب المدفوع ما بينلغى.
 - لصاحب المكتبة، كل طلب بيرجع معه `user` (`id`, `name`, `mobile`) بجلب الطلبات وبتغيير الحالة. المستعير ما بترجعله.
 - الطلب بينعمل بطريقة وحدة من تنتين: `POST /borrow-requests` إذا السلة محفوظة بالتطبيق، أو `POST /cart/checkout` إذا السلة محفوظة بالباك. نفس البيانات ونفس الرد، بس بـ `checkout` لازم `books` تطابق السلة، وإلا بيرجع 422.
@@ -162,6 +169,18 @@ php artisan telegram:listen
 - إذا فشل الدفع، ابدؤوا دفعة جديدة وجربوا مرة تانية.
 - إذا المستخدم بلّش الدفع وما كمّل، ابعتوا بدء الدفع مرة تانية وبيرجع نفس `payment.id` ليكمّل فيه.
 
+### الإشعارات
+
+| `type` | لمين وإيمتى | `data` |
+|---|---|---|
+| `new_order` | لصاحب المكتبة، لما يجي طلب جديد | `borrow_request_id`, `borrower_name` |
+| `order_sent` | للمستعير، لما ينبعت طلبه | `borrow_request_id` |
+| `return_reminder` | للمستعير، لما يضل يومين أو أقل لموعد الإرجاع | `borrow_request_id`, `book_id`, `book_name`, `due_date`, `days_left` |
+
+- الباك بيبعت النوع والبيانات، والتطبيق بيكتب الجملة حسب لغته.
+- `id` الإشعار نص مو رقم. و`read_at` بيكون `null` إذا لسا ما انقرا.
+- التذكير بينبعت مرة وحدة لكل كتاب، كل يوم الساعة 9 الصبح. لازم يكون `php artisan schedule:work` شغال بتيرمنال تاني، أو بيتشغل باليد: `php artisan reminders:send`.
+
 ### لصاحب المكتبة بس
 
 | الطلب | الرابط | البيانات |
@@ -174,6 +193,7 @@ php artisan telegram:listen
 | PATCH | `/books/move` | `books`: قائمة من `id` و`category_id` |
 | DELETE | `/books` | `id` لكتاب واحد، أو `ids` لأكتر من كتاب |
 | PATCH | `/borrow-requests/{id}/items/{itemId}/return` | `quantity`: الكمية المرجّعة |
+| GET | `/users` | المستخدمين. اختياري: `search`, `role`, `per_page`, `page` |
 | GET | `/reports/borrowed-books` | `from`, `to` |
 | GET | `/reports/borrow-requests` | `from`, `to` |
 
