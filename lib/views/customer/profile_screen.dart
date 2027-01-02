@@ -13,12 +13,14 @@ import 'points_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   final VoidCallback onOrdersPressed;
+  final VoidCallback? onShelfPressed;
   final VoidCallback onFavoritesPressed;
   final VoidCallback onLanguagePressed;
 
   const ProfileScreen({
     super.key,
     required this.onOrdersPressed,
+    this.onShelfPressed,
     required this.onFavoritesPressed,
     required this.onLanguagePressed,
   });
@@ -187,6 +189,14 @@ class ProfileScreen extends StatelessWidget {
             title: AppStrings.myOrders,
             onTap: onOrdersPressed,
           ),
+          if (onShelfPressed != null)
+  _buildMenuItem(
+    icon: Icons.menu_book_rounded,
+    title: AppStrings.isArabic
+        ? 'على رفّك'
+        : 'On Your Shelf',
+    onTap: onShelfPressed!,
+  ),
 
           _buildMenuItem(
             icon: Icons.favorite_border,

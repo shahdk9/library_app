@@ -33,6 +33,7 @@ import '../../services/payment_service.dart';
 import 'card_payment_screen.dart';
 import '../widgets/payment_method_selector.dart';
 import '../../controllers/notification_controller.dart';
+import 'shelf_screen.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -447,6 +448,21 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   bool _openingOrders = false;
+
+  Future<void> openShelf() async {
+  if (!_requireAccount()) return;
+
+  await Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => ShelfScreen(
+        loadOrders: _orderService.getOrders,
+        onOpenOrder: (orderId) =>
+            openOrders(orderId: orderId),
+      ),
+    ),
+  );
+}
 
 Future<void> openOrders({int? orderId}) async { 
      if (!_requireAccount()) return;
@@ -958,6 +974,7 @@ final firstPage = orderId == null
           ? _guestAccount()
           : ProfileScreen(
               onOrdersPressed: openOrders,
+              onShelfPressed: openShelf,
               onFavoritesPressed: openFavorites,
               onLanguagePressed: () {
                 setState(() {
