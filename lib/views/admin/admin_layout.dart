@@ -50,17 +50,41 @@ class _AdminLayoutState extends State<AdminLayout> {
     super.dispose();
   }
 
-  Future<void> _openNotifications() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const NotificationsScreen()),
-    );
+ Future<void> _openNotifications() async {
+  await Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => NotificationsScreen(
+        onOpenOrder: (orderId) async {
+          if (!mounted) return;
 
-    if (!mounted) return;
+          await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => Scaffold(
+                backgroundColor: AppColors.background,
+                appBar: AppBar(
+                  title: Text(
+                    AppStrings.isArabic
+                        ? 'الطلب رقم $orderId'
+                        : 'Order #$orderId',
+                  ),
+                ),
+                body: OrdersScreen(
+                  initialOrderId: orderId,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    ),
+  );
 
-    await _notificationController.refreshNotifications();
-  }
+  if (!mounted) return;
 
+  await _notificationController.refreshNotifications();
+}
   Widget settings() {
     final auth = Get.find<AuthController>();
 

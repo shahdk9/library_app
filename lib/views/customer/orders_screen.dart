@@ -21,6 +21,7 @@ class OrdersScreen extends StatefulWidget {
   final Future<OrderModel> Function(int orderId) onCancelOrder;
   final Future<void> Function(OrderModel order) onPayOrder;
   final Future<OrderModel> Function(int orderId) onConfirmReceipt;
+  final int? initialExpandedOrderId;
 
   const OrdersScreen({
     super.key,
@@ -31,6 +32,7 @@ class OrdersScreen extends StatefulWidget {
     required this.onCancelOrder,
     required this.onPayOrder,
     required this.onConfirmReceipt,
+    this.initialExpandedOrderId,
   });
 
   @override
@@ -551,6 +553,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
+          
             const Icon(
               Icons.receipt_long_outlined,
               size: 80,
@@ -599,8 +602,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
           'order-${order.id ?? order.hashCode}',
         ),
 
-        initiallyExpanded: false,
-
+initiallyExpanded:
+    widget.initialExpandedOrderId != null &&
+    widget.initialExpandedOrderId == order.id,
+    
         tilePadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 10,

@@ -9,8 +9,12 @@ import 'package:library_app/state/admin_store.dart';
 import 'package:library_app/views/admin/widgets/common.dart';
 
 class OrdersScreen extends StatefulWidget {
-  const OrdersScreen({super.key});
+final int? initialOrderId;
 
+const OrdersScreen({
+  super.key,
+  this.initialOrderId,
+});
   @override
   State<OrdersScreen> createState() => _OrdersState();
 }
@@ -53,9 +57,10 @@ class _OrdersState extends State<OrdersScreen> {
     });
 
     try {
-      final result = await store.loadOrdersPage(
-        page: refresh ? 1 : _currentPage + 1,
-      );
+     final result = await store.loadOrdersPage(
+  page: refresh ? 1 : _currentPage + 1,
+  orderId: widget.initialOrderId,
+);
 
       if (!mounted) return;
 

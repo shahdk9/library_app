@@ -97,11 +97,24 @@ Future<void> loadAdminData() async {
   await loadUsers();
 }
 
-  Future<OrdersPage> loadOrdersPage({int page = 1}) async {
-    final orderService = OrderService(Get.find<ApiService>());
+ Future<OrdersPage> loadOrdersPage({
+  int page = 1,
+  int? orderId,
+}) async {
+  final orderService = OrderService(
+    Get.find<ApiService>(),
+  );
 
-    return await orderService.getOrdersPage(page: page);
+  if (orderId != null) {
+    return OrdersPage(
+      orders: [await orderService.getOrder(orderId)],
+      currentPage: 1,
+      lastPage: 1,
+    );
   }
+
+  return await orderService.getOrdersPage(page: page);
+}
 
   void update([VoidCallback? change]) {
     change?.call();

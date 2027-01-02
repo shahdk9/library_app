@@ -448,15 +448,20 @@ class _MainScreenState extends State<MainScreen> {
 
   bool _openingOrders = false;
 
-  Future<void> openOrders() async {
-    if (!_requireAccount()) return;
+Future<void> openOrders({int? orderId}) async { 
+     if (!_requireAccount()) return;
     if (_openingOrders) return;
 
     _openingOrders = true;
 
     try {
-      final firstPage = await _orderService.getOrdersPage(page: 1);
-
+final firstPage = orderId == null
+    ? await _orderService.getOrdersPage(page: 1)
+    : OrdersPage(
+        orders: [await _orderService.getOrder(orderId)],
+        currentPage: 1,
+        lastPage: 1,
+      );
       if (!mounted) return;
 
       setState(() {
@@ -469,6 +474,7 @@ class _MainScreenState extends State<MainScreen> {
         MaterialPageRoute(
           builder: (context) => OrdersScreen(
             orders: orders,
+            initialExpandedOrderId: orderId,
             onPayOrder: _openOrderPayment,
             onConfirmReceipt: _orderService.confirmReceipt,
             currentPage: firstPage.currentPage,
@@ -502,19 +508,23 @@ class _MainScreenState extends State<MainScreen> {
     }
   }
 
-  Future<void> openNotifications() async {
-    if (!_requireAccount()) return;
+ Future<void> openNotifications() async {
+  if (!_requireAccount()) return;
 
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const NotificationsScreen()),
-    );
+  await Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => NotificationsScreen(
+        onOpenOrder: (orderId) =>
+            openOrders(orderId: orderId),
+      ),
+    ),
+  );
 
-    if (!mounted || _isGuest) return;
+  if (!mounted || _isGuest) return;
 
-    await _notificationController.refreshNotifications();
-  }
-
+  await _notificationController.refreshNotifications();
+}
   Future<void> openFavorites() async {
     if (!_requireAccount()) return;
 

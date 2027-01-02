@@ -9,7 +9,12 @@ import '../../core/theme/kitabi_typography.dart';
 import '../../models/notification_model.dart';
 
 class NotificationsScreen extends StatefulWidget {
-  const NotificationsScreen({super.key});
+final Future<void> Function(int orderId)? onOpenOrder;
+
+const NotificationsScreen({
+  super.key,
+  this.onOpenOrder,
+});
 
   @override
   State<NotificationsScreen> createState() =>
@@ -121,6 +126,22 @@ class _NotificationsScreenState
   }
 
   // ================= READ NOTIFICATION =================
+Future<void> _openNotification(
+  NotificationModel notification,
+) async {
+  if (!notification.isRead) {
+    await _markAsRead(notification);
+  }
+
+  if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+
+  final orderId = notification.borrowRequestId;
+
+  if (orderId != null) {
+    await widget.onOpenOrder?.call(orderId);
+  }
+}
+
 
   Future<void> _markAsRead(
     NotificationModel notification,
@@ -364,9 +385,9 @@ class _NotificationsScreenState
         clipBehavior: Clip.antiAlias,
 
         child: InkWell(
-          onTap: isBusy || notification.isRead
-              ? null
-              : () => _markAsRead(notification),
+         onTap: isBusy
+    ? null
+    : () => _openNotification(notification),
 
           child: Padding(
             padding: const EdgeInsets.all(14),
