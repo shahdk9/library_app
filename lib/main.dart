@@ -13,21 +13,23 @@ import 'package:library_app/controllers/auth_controller.dart';
 import 'package:library_app/views/customer/main_screen.dart';
 import 'package:library_app/views/admin/admin_layout.dart';
 
+import 'controllers/notification_controller.dart';
+import 'services/notification_service.dart';
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
-  Get.put<ApiService>(
-    ApiService(),
-    permanent: true,
-  );
+  Get.put<ApiService>(ApiService(), permanent: true);
 
-  Get.put<AuthService>(
-    AuthService(Get.find<ApiService>()),
-    permanent: true,
-  );
+  Get.put<AuthService>(AuthService(Get.find<ApiService>()), permanent: true);
 
   Get.put<AuthController>(
     AuthController(Get.find<AuthService>()),
+    permanent: true,
+  );
+
+  Get.put<NotificationController>(
+    NotificationController(NotificationService(Get.find<ApiService>())),
     permanent: true,
   );
 
@@ -75,25 +77,18 @@ class _MyAppState extends State<MyApp> {
 
       theme: AppTheme.lightTheme,
 
-      locale: Locale(
-        AppStrings.isArabic ? 'ar' : 'en',
-      ),
+      locale: Locale(AppStrings.isArabic ? 'ar' : 'en'),
 
-      supportedLocales: const [
-        Locale('ar'),
-        Locale('en'),
-      ],
+      supportedLocales: const [Locale('ar'), Locale('en')],
 
-      localizationsDelegates:
-          GlobalMaterialLocalizations.delegates,
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
 
       home: SplashScreen(
         nextScreen: FutureBuilder<void>(
           future: sessionFuture,
 
           builder: (context, snapshot) {
-            if (snapshot.connectionState !=
-                ConnectionState.done) {
+            if (snapshot.connectionState != ConnectionState.done) {
               return const Scaffold(
                 backgroundColor: Color(0xFF611C26),
 

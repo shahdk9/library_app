@@ -5,6 +5,7 @@ import '../core/theme/app_strings.dart';
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
 import '../services/token_storage.dart';
+import 'notification_controller.dart';
 
 class AuthController extends GetxController {
   final AuthService _authService;
@@ -78,6 +79,7 @@ class AuthController extends GetxController {
 
       await _tokenStorage.saveToken(result.token);
 
+      _resetNotifications();
       currentUser.value = result.user;
       _token = result.token;
 
@@ -116,6 +118,7 @@ class AuthController extends GetxController {
 
       await _tokenStorage.saveToken(result.token);
 
+      _resetNotifications();
       currentUser.value = result.user;
       _token = result.token;
 
@@ -241,6 +244,7 @@ class AuthController extends GetxController {
 
       _authService.clearToken();
 
+      _resetNotifications();
       currentUser.value = null;
       _token = null;
 
@@ -292,6 +296,12 @@ class AuthController extends GetxController {
 
     if (_token == currentToken) {
       currentUser.value = user;
+    }
+  }
+
+  void _resetNotifications() {
+    if (Get.isRegistered<NotificationController>()) {
+      Get.find<NotificationController>().reset();
     }
   }
 }

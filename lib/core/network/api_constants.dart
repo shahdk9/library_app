@@ -17,12 +17,17 @@ class ApiConstants {
   static const String borrowRequests = 'borrow-requests';
   static const String points = 'points';
   static String payWithPoints(int orderId) =>
-    '$borrowRequests/$orderId/pay-with-points';
+      '$borrowRequests/$orderId/pay-with-points';
 
-  static String borrowRequestStatus(int id) =>
-      '$borrowRequests/$id/status';
+  static String borrowRequestStatus(int id) => '$borrowRequests/$id/status';
 
   // Cart APIs
   static const String cart = 'cart';
   static const String cartCheckout = 'cart/checkout';
+  static const String notifications = 'notifications';
+
+  static const String readAllNotifications = 'notifications/read-all';
+
+  static String readNotification(String notificationId) =>
+      '$notifications/$notificationId/read';
 }

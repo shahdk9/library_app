@@ -32,6 +32,7 @@ import '../auth/register_screen.dart';
 import '../../services/payment_service.dart';
 import 'card_payment_screen.dart';
 import '../widgets/payment_method_selector.dart';
+import '../../controllers/notification_controller.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -47,6 +48,7 @@ class _MainScreenState extends State<MainScreen> {
   late final OrderService _orderService;
   late final CartService _cartService;
   late final PaymentService _paymentService;
+  late final NotificationController _notificationController;
   bool _openingPayment = false;
   bool _cartBusy = false;
 
@@ -60,23 +62,26 @@ class _MainScreenState extends State<MainScreen> {
   bool _catalogFailed = false;
 
   @override
-  @override
   void initState() {
     super.initState();
 
     _catalogService = CatalogService(Get.find<ApiService>());
-
     _favoriteService = FavoriteService(Get.find<ApiService>());
     _orderService = OrderService(Get.find<ApiService>());
     _cartService = CartService(Get.find<ApiService>());
     _paymentService = PaymentService(Get.find<ApiService>());
 
+    _notificationController = Get.find<NotificationController>();
+
     _loadCatalog();
 
     if (!_isGuest) {
-  _loadFavorites();
-  _loadCart();
-}
+      _loadFavorites();
+      _loadCart();
+
+      _notificationController.refreshNotifications();
+      _notificationController.startPolling();
+    }
   }
 
   void _openLogin() {
@@ -147,44 +152,44 @@ class _MainScreenState extends State<MainScreen> {
         .showSnackBar(SnackBar(content: Text(AppStrings.isArabic ? ar : en)));
   }
 
- Future<void> _loadCatalog() async {
-  setState(() {
-    _catalogLoading = true;
-    _catalogFailed = false;
-  });
-
-  try {
-    final categories = await _catalogService.getCategories();
-    final books = await _catalogService.getBooks();
-
-    List<BookModel>? recentBooks;
+  Future<void> _loadCatalog() async {
+    setState(() {
+      _catalogLoading = true;
+      _catalogFailed = false;
+    });
 
     try {
-      recentBooks = await _catalogService.getRecentBooks();
-      debugPrint('Recent books: ${recentBooks.length}');
+      final categories = await _catalogService.getCategories();
+      final books = await _catalogService.getBooks();
+
+      List<BookModel>? recentBooks;
+
+      try {
+        recentBooks = await _catalogService.getRecentBooks();
+        debugPrint('Recent books: ${recentBooks.length}');
+      } catch (error) {
+        debugPrint('Recent books error: $error');
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        _catalogCategories = categories;
+        _catalogBooks = books;
+        _recentBooks = recentBooks;
+        _catalogLoading = false;
+      });
     } catch (error) {
-      debugPrint('Recent books error: $error');
+      debugPrint('Catalog load error: $error');
+
+      if (!mounted) return;
+
+      setState(() {
+        _catalogLoading = false;
+        _catalogFailed = true;
+      });
     }
-
-    if (!mounted) return;
-
-    setState(() {
-      _catalogCategories = categories;
-      _catalogBooks = books;
-      _recentBooks = recentBooks;
-      _catalogLoading = false;
-    });
-  } catch (error) {
-    debugPrint('Catalog load error: $error');
-
-    if (!mounted) return;
-
-    setState(() {
-      _catalogLoading = false;
-      _catalogFailed = true;
-    });
   }
-}
 
   late final FavoriteService _favoriteService;
 
@@ -260,30 +265,30 @@ class _MainScreenState extends State<MainScreen> {
     }
   }
 
-Future<bool> _loadCart() async {
-  if (_isGuest || _cartBusy) return false;
+  Future<bool> _loadCart() async {
+    if (_isGuest || _cartBusy) return false;
 
-  _cartBusy = true;
+    _cartBusy = true;
 
-  try {
-    final items = await _cartService.getCart();
+    try {
+      final items = await _cartService.getCart();
 
-    if (!mounted) return false;
+      if (!mounted) return false;
 
-    setState(() {
-      cartItems
-        ..clear()
-        ..addAll(items);
-    });
+      setState(() {
+        cartItems
+          ..clear()
+          ..addAll(items);
+      });
 
-    return true;
-  } catch (error) {
-    debugPrint('Cart load error: $error');
-    return false;
-  } finally {
-    _cartBusy = false;
+      return true;
+    } catch (error) {
+      debugPrint('Cart load error: $error');
+      return false;
+    } finally {
+      _cartBusy = false;
+    }
   }
-}
 
   bool _openingBook = false;
 
@@ -310,47 +315,47 @@ Future<bool> _loadCart() async {
 
       if (!_requireAccount()) return;
 
-     if (_cartBusy) return;
+      if (_cartBusy) return;
 
-_cartBusy = true;
+      _cartBusy = true;
 
-try {
-  final savedItem = await _cartService.addBook(
-    bookId: freshBook.id,
-    quantity: selectedQuantity,
-  );
+      try {
+        final savedItem = await _cartService.addBook(
+          bookId: freshBook.id,
+          quantity: selectedQuantity,
+        );
 
-  if (!mounted) return;
+        if (!mounted) return;
 
-  setState(() {
-    final index = cartItems.indexWhere(
-      (item) => item.bookId == savedItem.bookId,
-    );
+        setState(() {
+          final index = cartItems.indexWhere(
+            (item) => item.bookId == savedItem.bookId,
+          );
 
-    if (index != -1) {
-      cartItems[index] = savedItem;
-    } else {
-      cartItems.add(savedItem);
-    }
-  });
-} catch (error) {
-  debugPrint('Add to cart error: $error');
+          if (index != -1) {
+            cartItems[index] = savedItem;
+          } else {
+            cartItems.add(savedItem);
+          }
+        });
+      } catch (error) {
+        debugPrint('Add to cart error: $error');
 
-  if (!mounted) return;
+        if (!mounted) return;
 
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      duration: const Duration(seconds: 3),
-      content: Text(
-        AppStrings.isArabic
-            ? 'تعذر إضافة الكتاب، تأكدي من الكمية المتاحة'
-            : 'Unable to add book. Check available stock.',
-      ),
-    ),
-  );
-} finally {
-  _cartBusy = false;
-}
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 3),
+            content: Text(
+              AppStrings.isArabic
+                  ? 'تعذر إضافة الكتاب، تأكدي من الكمية المتاحة'
+                  : 'Unable to add book. Check available stock.',
+            ),
+          ),
+        );
+      } finally {
+        _cartBusy = false;
+      }
     } catch (error) {
       debugPrint('Book details error: $error');
 
@@ -372,76 +377,74 @@ try {
 
   bool _openingCart = false;
 
-Future<void> openCart() async {
-  if (!_requireAccount()) return;
-  if (_openingCart) return;
+  Future<void> openCart() async {
+    if (!_requireAccount()) return;
+    if (_openingCart) return;
 
-  _openingCart = true;
+    _openingCart = true;
 
-  try {
-    final loaded = await _loadCart();
+    try {
+      final loaded = await _loadCart();
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    if (!loaded) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppStrings.isArabic
-                ? 'تعذر تحميل السلة، حاولي مجدداً'
-                : 'Unable to load cart. Try again.',
+      if (!loaded) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppStrings.isArabic
+                  ? 'تعذر تحميل السلة، حاولي مجدداً'
+                  : 'Unable to load cart. Try again.',
+            ),
+          ),
+        );
+        return;
+      }
+
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => CartScreen(
+            cartItems: cartItems,
+            onRemove: (item) async {
+              if (item.id == null || _cartBusy) return;
+
+              _cartBusy = true;
+
+              try {
+                await _cartService.removeItem(item.id!);
+
+                if (!mounted) return;
+
+                setState(() {
+                  cartItems.removeWhere((cartItem) => cartItem.id == item.id);
+                });
+              } catch (error) {
+                debugPrint('Remove cart item error: $error');
+
+                if (!mounted) return;
+
+                ScaffoldMessenger.of(this.context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      AppStrings.isArabic
+                          ? 'تعذر حذف الكتاب من السلة'
+                          : 'Unable to remove book.',
+                    ),
+                  ),
+                );
+              } finally {
+                _cartBusy = false;
+              }
+            },
+            onContinueOrder: openCheckout,
           ),
         ),
       );
-      return;
+    } finally {
+      _openingCart = false;
     }
-
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => CartScreen(
-          cartItems: cartItems,
-          onRemove: (item) async {
-            if (item.id == null || _cartBusy) return;
-
-            _cartBusy = true;
-
-            try {
-              await _cartService.removeItem(item.id!);
-
-              if (!mounted) return;
-
-              setState(() {
-                cartItems.removeWhere(
-                  (cartItem) => cartItem.id == item.id,
-                );
-              });
-            } catch (error) {
-              debugPrint('Remove cart item error: $error');
-
-              if (!mounted) return;
-
-              ScaffoldMessenger.of(this.context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    AppStrings.isArabic
-                        ? 'تعذر حذف الكتاب من السلة'
-                        : 'Unable to remove book.',
-                  ),
-                ),
-              );
-            } finally {
-              _cartBusy = false;
-            }
-          },
-          onContinueOrder: openCheckout,
-        ),
-      ),
-    );
-  } finally {
-    _openingCart = false;
   }
-}
 
   bool _openingOrders = false;
 
@@ -465,11 +468,11 @@ Future<void> openCart() async {
         context,
         MaterialPageRoute(
           builder: (context) => OrdersScreen(
-  orders: orders,
-  onPayOrder: _openOrderPayment,
-  onConfirmReceipt: _orderService.confirmReceipt,
-  currentPage: firstPage.currentPage,
-  lastPage: firstPage.lastPage,
+            orders: orders,
+            onPayOrder: _openOrderPayment,
+            onConfirmReceipt: _orderService.confirmReceipt,
+            currentPage: firstPage.currentPage,
+            lastPage: firstPage.lastPage,
 
             onLoadMore: (page) => _orderService.getOrdersPage(page: page),
 
@@ -499,12 +502,17 @@ Future<void> openCart() async {
     }
   }
 
-  void openNotifications() {
+  Future<void> openNotifications() async {
     if (!_requireAccount()) return;
-    Navigator.push(
+
+    await Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const NotificationsScreen()),
+      MaterialPageRoute(builder: (_) => const NotificationsScreen()),
     );
+
+    if (!mounted || _isGuest) return;
+
+    await _notificationController.refreshNotifications();
   }
 
   Future<void> openFavorites() async {
@@ -551,202 +559,208 @@ Future<void> openCart() async {
       ),
     );
   }
+
   Future<PaymentMethod?> _selectPaymentMethod(
-  OrderModel order,
-  double pointsBalance,
-) {
-  PaymentMethod selected = PaymentMethod.card;
+    OrderModel order,
+    double pointsBalance,
+  ) {
+    PaymentMethod selected = PaymentMethod.card;
 
-  return showModalBottomSheet<PaymentMethod>(
-    context: context,
-    backgroundColor: AppColors.background,
-    isScrollControlled: true,
-    builder: (sheetContext) {
-      return StatefulBuilder(
-        builder: (context, setSheetState) {
-          return Directionality(
-            textDirection: AppStrings.textDirection,
-            child: SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      AppStrings.paymentMethod,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primary,
+    return showModalBottomSheet<PaymentMethod>(
+      context: context,
+      backgroundColor: AppColors.background,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return Directionality(
+              textDirection: AppStrings.textDirection,
+              child: SafeArea(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        AppStrings.paymentMethod,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primary,
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: 16),
+                      const SizedBox(height: 16),
 
-                    PaymentMethodSelector(
-                      selectedMethod: selected,
-                      pointsBalance: pointsBalance,
-                      totalPrice: order.totalPrice,
-                      onChanged: (method) {
-                        setSheetState(() {
-                          selected = method;
-                        });
-                      },
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.pop(
-                            sheetContext,
-                            selected,
-                          );
+                      PaymentMethodSelector(
+                        selectedMethod: selected,
+                        pointsBalance: pointsBalance,
+                        totalPrice: order.totalPrice,
+                        onChanged: (method) {
+                          setSheetState(() {
+                            selected = method;
+                          });
                         },
-                        child: Text(AppStrings.confirm),
                       ),
-                    ),
-                  ],
+
+                      const SizedBox(height: 16),
+
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            Navigator.pop(sheetContext, selected);
+                          },
+                          child: Text(AppStrings.confirm),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          );
-        },
-      );
-    },
-  );
-}
+            );
+          },
+        );
+      },
+    );
+  }
 
   Future<void> _openOrderPayment(
-  OrderModel order, {
-  PaymentMethod? selectedMethod,
-}) async {
-  if (!_requireAccount()) return;
-  if (_openingPayment || order.id == null) return;
-  if (!order.canBeCancelled) return;
+    OrderModel order, {
+    PaymentMethod? selectedMethod,
+  }) async {
+    if (!_requireAccount()) return;
+    if (_openingPayment || order.id == null) return;
+    if (!order.canBeCancelled) return;
 
-  _openingPayment = true;
+    _openingPayment = true;
 
-  final auth = Get.find<AuthController>();
+    final auth = Get.find<AuthController>();
 
-  try {
-    double pointsBalance = 0;
+    try {
+      double pointsBalance = 0;
 
-    if (selectedMethod != PaymentMethod.card) {
-      try {
-        await auth.refreshUser();
-        pointsBalance =
-            auth.currentUser.value?.pointsBalance ?? 0.0;
-      } catch (error) {
-        debugPrint('Points refresh error: $error');
+      if (selectedMethod != PaymentMethod.card) {
+        try {
+          await auth.refreshUser();
+          pointsBalance = auth.currentUser.value?.pointsBalance ?? 0.0;
+        } catch (error) {
+          debugPrint('Points refresh error: $error');
 
-        if (!mounted) return;
+          if (!mounted) return;
 
-        if (selectedMethod == PaymentMethod.points) {
+          if (selectedMethod == PaymentMethod.points) {
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(AppStrings.pointsLoadError)));
+            return;
+          }
+        }
+      }
+
+      if (!mounted) return;
+
+      final method =
+          selectedMethod ?? await _selectPaymentMethod(order, pointsBalance);
+
+      if (!mounted || method == null) return;
+
+      OrderModel updatedOrder;
+
+      // ================= CARD PAYMENT =================
+
+      if (method == PaymentMethod.card) {
+        final paid = await Navigator.push<bool>(
+          context,
+          MaterialPageRoute(
+            builder: (_) => CardPaymentScreen(
+              amount: order.totalPrice,
+              onPay: (card) =>
+                  _paymentService.payOrder(orderId: order.id!, card: card),
+            ),
+          ),
+        );
+
+        if (!mounted || paid != true) return;
+
+        updatedOrder = await _orderService.getOrder(order.id!);
+      } else {
+        // ================= POINTS PAYMENT =================
+
+        final requiredPoints = (order.totalPrice * 100).round() / 100;
+
+        if (pointsBalance < requiredPoints) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(AppStrings.pointsLoadError)),
+            SnackBar(content: Text(AppStrings.insufficientPoints)),
           );
           return;
         }
-      }
-    }
 
-    if (!mounted) return;
-
-    final method = selectedMethod ??
-        await _selectPaymentMethod(order, pointsBalance);
-
-    if (!mounted || method == null) return;
-
-    OrderModel updatedOrder;
-
-    // ================= CARD PAYMENT =================
-
-    if (method == PaymentMethod.card) {
-      final paid = await Navigator.push<bool>(
-        context,
-        MaterialPageRoute(
-          builder: (_) => CardPaymentScreen(
-            amount: order.totalPrice,
-            onPay: (card) => _paymentService.payOrder(
-              orderId: order.id!,
-              card: card,
-            ),
-          ),
-        ),
-      );
-
-      if (!mounted || paid != true) return;
-
-      updatedOrder =
-          await _orderService.getOrder(order.id!);
-
-    } else {
-
-      // ================= POINTS PAYMENT =================
-
-      final requiredPoints =
-          (order.totalPrice * 100).round() / 100;
-
-      if (pointsBalance < requiredPoints) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppStrings.insufficientPoints),
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            backgroundColor: AppColors.background,
+            title: Text(AppStrings.confirmPointsPayment),
+            content: Text(AppStrings.pointsPaymentMessage(requiredPoints)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(AppStrings.cancel),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(AppStrings.confirm),
+              ),
+            ],
           ),
         );
-        return;
+
+        if (!mounted || confirmed != true) return;
+
+        updatedOrder = await _paymentService.payWithPoints(order.id!);
       }
 
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          backgroundColor: AppColors.background,
-          title: Text(AppStrings.confirmPointsPayment),
-          content: Text(
-            AppStrings.pointsPaymentMessage(requiredPoints),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () =>
-                  Navigator.pop(dialogContext, false),
-              child: Text(AppStrings.cancel),
-            ),
-            ElevatedButton(
-              onPressed: () =>
-                  Navigator.pop(dialogContext, true),
-              child: Text(AppStrings.confirm),
-            ),
-          ],
-        ),
-      );
+      if (!mounted) return;
 
-      if (!mounted || confirmed != true) return;
+      setState(() {
+        final index = orders.indexWhere((item) => item.id == updatedOrder.id);
 
-      updatedOrder =
-          await _paymentService.payWithPoints(order.id!);
-    }
+        if (index != -1) {
+          orders[index] = updatedOrder;
+        }
+      });
 
-    if (!mounted) return;
-
-    setState(() {
-      final index = orders.indexWhere(
-        (item) => item.id == updatedOrder.id,
-      );
-
-      if (index != -1) {
-        orders[index] = updatedOrder;
+      if (method == PaymentMethod.points) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppStrings.pointsPaymentSuccess)),
+        );
       }
-    });
 
-    if (method == PaymentMethod.points) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppStrings.pointsPaymentSuccess),
-        ),
-      );
+      try {
+        await auth.refreshUser();
+      } catch (error) {
+        debugPrint('User refresh error: $error');
+      }
+
+      if (mounted) {
+        await _loadCatalog();
+      }
+    } catch (error) {
+      debugPrint('Payment error: $error');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(AppStrings.paymentFailed)));
+    } finally {
+      _openingPayment = false;
     }
+  }
+
+  Future<void> openCheckout() async {
+    if (!_requireAccount()) return;
+
+    final auth = Get.find<AuthController>();
 
     try {
       await auth.refreshUser();
@@ -754,67 +768,40 @@ Future<void> openCart() async {
       debugPrint('User refresh error: $error');
     }
 
-    if (mounted) {
-      await _loadCatalog();
-    }
-
-  } catch (error) {
-    debugPrint('Payment error: $error');
-
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppStrings.paymentFailed)),
+    final result = await Navigator.push<CheckoutResult>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CheckoutScreen(
+          cartItems: cartItems,
+          onSubmitOrder: _cartService.checkout,
+          pointsBalance: auth.currentUser.value?.pointsBalance ?? 0.0,
+        ),
+      ),
     );
 
-  } finally {
-    _openingPayment = false;
+    if (!mounted || result == null) return;
+
+    setState(() {
+      orders.insert(0, result.order);
+      cartItems.clear();
+    });
+
+    Navigator.pop(context);
+
+    await _openOrderPayment(
+      result.order,
+      selectedMethod: result.selectedMethod,
+    );
   }
-}
-
-  Future<void> openCheckout() async {
-  if (!_requireAccount()) return;
-
-  final auth = Get.find<AuthController>();
-
-  try {
-    await auth.refreshUser();
-  } catch (error) {
-    debugPrint('User refresh error: $error');
-  }
-
-  if (!mounted) return;
-
-  final result = await Navigator.push<CheckoutResult>(
-    context,
-    MaterialPageRoute(
-      builder: (context) => CheckoutScreen(
-        cartItems: cartItems,
-        onSubmitOrder: _cartService.checkout,
-        pointsBalance:
-            auth.currentUser.value?.pointsBalance ?? 0.0,
-      ),
-    ),
-  );
-
-  if (!mounted || result == null) return;
-
-  setState(() {
-    orders.insert(0, result.order);
-    cartItems.clear();
-  });
-
-  Navigator.pop(context);
-
-  await _openOrderPayment(
-    result.order,
-    selectedMethod: result.selectedMethod,
-  );
-}
 
   @override
   void dispose() {
+    _notificationController.stopPolling();
+
     _favoriteBooks.dispose();
+
     super.dispose();
   }
 
@@ -933,23 +920,29 @@ Future<void> openCart() async {
     );
 
     final pages = [
-      HomeScreen(
-        books: _catalogBooks,
-        recentBooks: _recentBooks,
-        categories: _catalogCategories,
+      Obx(() {
+        final unreadCount = _notificationController.unreadCount.value;
 
-        catalogLoading: _catalogLoading,
-        catalogFailed: _catalogFailed,
-        onRefreshCatalog: _loadCatalog,
+        return HomeScreen(
+          books: _catalogBooks,
+          recentBooks: _recentBooks,
+          categories: _catalogCategories,
 
-        favoriteBookIds: favoriteBookIds,
-        cartCount: cartCount,
+          catalogLoading: _catalogLoading,
+          catalogFailed: _catalogFailed,
+          onRefreshCatalog: _loadCatalog,
 
-        onFavoritePressed: toggleFavorite,
-        onBookPressed: openBookDetails,
-        onCartPressed: openCart,
-        onNotificationsPressed: openNotifications,
-      ),
+          favoriteBookIds: favoriteBookIds,
+          cartCount: cartCount,
+
+          unreadNotificationsCount: _isGuest ? 0 : unreadCount,
+
+          onFavoritePressed: toggleFavorite,
+          onBookPressed: openBookDetails,
+          onCartPressed: openCart,
+          onNotificationsPressed: openNotifications,
+        );
+      }),
 
       _isGuest
           ? _guestAccount()
@@ -975,19 +968,25 @@ Future<void> openCart() async {
           indicatorColor: AppColors.primary,
           height: 70,
 
-         onDestinationSelected: (index) async {
-  setState(() {
-    selectedIndex = index;
-  });
+          onDestinationSelected: (index) async {
+            setState(() {
+              selectedIndex = index;
+            });
 
-  if (index == 1 && !_isGuest) {
-    try {
-      await Get.find<AuthController>().refreshUser();
-    } catch (error) {
-      debugPrint('Profile refresh error: $error');
-    }
-  }
-},
+            if (_isGuest) return;
+
+            if (index == 0) {
+              await _notificationController.refreshNotifications();
+            }
+
+            if (index == 1) {
+              try {
+                await Get.find<AuthController>().refreshUser();
+              } catch (error) {
+                debugPrint('Profile refresh error: $error');
+              }
+            }
+          },
           destinations: const [
             NavigationDestination(
               icon: Icon(Icons.home_outlined, color: AppColors.primary),

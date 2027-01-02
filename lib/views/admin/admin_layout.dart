@@ -11,7 +11,10 @@ import 'package:library_app/views/admin/screens/reports.dart';
 import 'package:get/get.dart';
 import 'package:library_app/controllers/auth_controller.dart';
 import 'package:library_app/core/theme/kitabi_typography.dart';
+
 import '../widgets/logout_dialog.dart';
+import '../../controllers/notification_controller.dart';
+import '../customer/notifications_screen.dart';
 
 class AdminLayout extends StatefulWidget {
   const AdminLayout({super.key});
@@ -26,12 +29,36 @@ class _AdminLayoutState extends State<AdminLayout> {
 
   double textScale = 1;
   late Future<void> _catalogFuture;
+  late final NotificationController _notificationController;
 
   @override
   void initState() {
     super.initState();
 
+    _notificationController = Get.find<NotificationController>();
+
+    _notificationController.refreshNotifications();
+    _notificationController.startPolling();
+
     _catalogFuture = store.loadAdminData();
+  }
+
+  @override
+  void dispose() {
+    _notificationController.stopPolling();
+
+    super.dispose();
+  }
+
+  Future<void> _openNotifications() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+    );
+
+    if (!mounted) return;
+
+    await _notificationController.refreshNotifications();
   }
 
   Widget settings() {
@@ -50,19 +77,18 @@ class _AdminLayoutState extends State<AdminLayout> {
         ),
       );
     }
-Widget settingsCard(Widget child) {
-  return Material(
-    color: AppColors.surface,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(18),
-      side: const BorderSide(
-        color: AppColors.border,
-      ),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: child,
-  );
-}
+
+    Widget settingsCard(Widget child) {
+      return Material(
+        color: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: AppColors.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      );
+    }
 
     Widget iconBox(IconData icon, {Color color = AppColors.primary}) {
       return Container(
@@ -245,83 +271,81 @@ Widget settingsCard(Widget child) {
 
               sectionTitle(tr('الحساب', 'Account')),
 
-             settingsCard(
-  ListTile(
-    contentPadding: const EdgeInsets.all(18),
-    leading: iconBox(Icons.logout_rounded),
-    title: Text(
-      AppStrings.logout,
-      style: const TextStyle(
-        color: AppColors.textPrimary,
-        fontWeight: FontWeight.bold,
-      ),
-    ),
-    trailing: const Icon(
-      Icons.arrow_forward_ios_rounded,
-      color: AppColors.primary,
-      size: 15,
-    ),
-    onTap: () {
-      showLogoutDialog(context);
-    },
-  ),
-),
+              settingsCard(
+                ListTile(
+                  contentPadding: const EdgeInsets.all(18),
+                  leading: iconBox(Icons.logout_rounded),
+                  title: Text(
+                    AppStrings.logout,
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  trailing: const Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    color: AppColors.primary,
+                    size: 15,
+                  ),
+                  onTap: () {
+                    showLogoutDialog(context);
+                  },
+                ),
+              ),
             ],
           ),
         ),
       ),
     );
   }
-@override
-Widget build(BuildContext context) {
-  return ListenableBuilder(
-    listenable: store,
-    builder: (context, child) {
-      final theme = KitabiTypography.mobileTheme(
-        Theme.of(context),
-      );
 
-      return Theme(
-        data: theme.copyWith(
-          dataTableTheme: theme.dataTableTheme.copyWith(
-            headingTextStyle: TextStyle(
-              fontFamily: KitabiTypography.bodyFamily,
-              fontFamilyFallback: KitabiTypography.bodyFallback,
-              fontWeight: FontWeight.bold,
-              fontSize: 14,
-              color: AppColors.textPrimary,
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, child) {
+        final theme = KitabiTypography.mobileTheme(Theme.of(context));
+
+        return Theme(
+          data: theme.copyWith(
+            dataTableTheme: theme.dataTableTheme.copyWith(
+              headingTextStyle: TextStyle(
+                fontFamily: KitabiTypography.bodyFamily,
+                fontFamilyFallback: KitabiTypography.bodyFallback,
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+                color: AppColors.textPrimary,
+              ),
+              dataTextStyle: TextStyle(
+                fontFamily: KitabiTypography.bodyFamily,
+                fontFamilyFallback: KitabiTypography.bodyFallback,
+                fontSize: 13,
+                color: AppColors.textPrimary,
+              ),
             ),
-            dataTextStyle: TextStyle(
-              fontFamily: KitabiTypography.bodyFamily,
-              fontFamilyFallback: KitabiTypography.bodyFallback,
-              fontSize: 13,
-              color: AppColors.textPrimary,
+
+            snackBarTheme: theme.snackBarTheme.copyWith(
+              contentTextStyle: TextStyle(
+                fontFamily: KitabiTypography.bodyFamily,
+                fontFamilyFallback: KitabiTypography.bodyFallback,
+                color: AppColors.textOnDark,
+                fontSize: 14,
+              ),
             ),
           ),
 
-          snackBarTheme: theme.snackBarTheme.copyWith(
-            contentTextStyle: TextStyle(
-              fontFamily: KitabiTypography.bodyFamily,
-              fontFamilyFallback: KitabiTypography.bodyFallback,
-              color: AppColors.textOnDark,
-              fontSize: 14,
+          child: MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
+            child: Directionality(
+              textDirection: AppStrings.textDirection,
+              child: Builder(builder: shell),
             ),
           ),
-        ),
-
-        child: MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            textScaler: TextScaler.linear(textScale),
-          ),
-          child: Directionality(
-            textDirection: AppStrings.textDirection,
-            child: Builder(builder: shell),
-          ),
-        ),
-      );
-    },
-  );
-}
+        );
+      },
+    );
+  }
 
   Widget shell(BuildContext context) {
     final items = [
@@ -335,107 +359,100 @@ Widget build(BuildContext context) {
       (Icons.settings, AppStrings.settings),
     ];
 
-Widget menu(BuildContext c) {
-  return Material(
-    color: AppColors.darkBurgundy,
-    child: ListView(
-      padding: const EdgeInsets.all(14),
-      children: [
-
-        // Kitabi Logo
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            vertical: 24,
-            horizontal: 8,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(
-                Icons.auto_stories_rounded,
-                color: AdminLayout._adminGold,
-                size: 38,
-              ),
-
-              const SizedBox(width: 12),
-
-              Text(
-                AppStrings.appName,
-                style: TextStyle(
-                  fontFamily: KitabiTypography.headingFamily,
-                  fontFamilyFallback:
-                      KitabiTypography.headingFallback,
-                  color: AppColors.textOnDark,
-                  fontSize: 38,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: AppStrings.isArabic ? 0 : 1.5,
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        Divider(
-          color: AppColors.textOnDark.withValues(alpha: 0.18),
-        ),
-
-        const SizedBox(height: 18),
-
-        // Navigation items
-        for (final (i, item) in items.indexed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Material(
-              color: Colors.transparent,
-              child: ListTile(
-                dense: true,
-
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 5,
-                ),
-
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-
-                selected: i == index,
-                selectedTileColor: AppColors.primary,
-
-                leading: Icon(
-                  item.$1,
-                  size: 22,
-                  color: i == index
-                      ? AdminLayout._adminGold
-                      : AppColors.textOnDark,
-                ),
-
-                title: Text(
-                  item.$2,
-                  style: TextStyle(
-                    fontFamily: KitabiTypography.bodyFamily,
-                    fontFamilyFallback:
-                        KitabiTypography.bodyFallback,
-                    color: AppColors.textOnDark,
-                    fontSize: 14,
-                    fontWeight: i == index
-                        ? FontWeight.w600
-                        : FontWeight.w400,
+    Widget menu(BuildContext c) {
+      return Material(
+        color: AppColors.darkBurgundy,
+        child: ListView(
+          padding: const EdgeInsets.all(14),
+          children: [
+            // Kitabi Logo
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.auto_stories_rounded,
+                    color: AdminLayout._adminGold,
+                    size: 38,
                   ),
-                ),
 
-                onTap: () {
-                  setState(() {
-                    index = i;
-                  });
-                },
+                  const SizedBox(width: 12),
+
+                  Text(
+                    AppStrings.appName,
+                    style: TextStyle(
+                      fontFamily: KitabiTypography.headingFamily,
+                      fontFamilyFallback: KitabiTypography.headingFallback,
+                      color: AppColors.textOnDark,
+                      fontSize: 38,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: AppStrings.isArabic ? 0 : 1.5,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-      ],
-    ),
-  );
-}
+
+            Divider(color: AppColors.textOnDark.withValues(alpha: 0.18)),
+
+            const SizedBox(height: 18),
+
+            // Navigation items
+            for (final (i, item) in items.indexed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Material(
+                  color: Colors.transparent,
+                  child: ListTile(
+                    dense: true,
+
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 5,
+                    ),
+
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+
+                    selected: i == index,
+                    selectedTileColor: AppColors.primary,
+
+                    leading: Icon(
+                      item.$1,
+                      size: 22,
+                      color: i == index
+                          ? AdminLayout._adminGold
+                          : AppColors.textOnDark,
+                    ),
+
+                    title: Text(
+                      item.$2,
+                      style: TextStyle(
+                        fontFamily: KitabiTypography.bodyFamily,
+                        fontFamilyFallback: KitabiTypography.bodyFallback,
+                        color: AppColors.textOnDark,
+                        fontSize: 14,
+                        fontWeight: i == index
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                      ),
+                    ),
+
+                    onTap: () {
+                      setState(() {
+                        index = i;
+                      });
+                    },
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+
     final body = FutureBuilder<void>(
       future: _catalogFuture,
       builder: (context, snapshot) {
@@ -492,6 +509,61 @@ Widget menu(BuildContext c) {
               appBar: AppBar(
                 title: Text('${AppStrings.appName} — ${items[index].$2}'),
                 centerTitle: true,
+
+                actions: [
+                  Obx(() {
+                    final count = _notificationController.unreadCount.value;
+
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          IconButton(
+                            tooltip: AppStrings.notifications,
+                            onPressed: _openNotifications,
+                            icon: const Icon(
+                              Icons.notifications_outlined,
+                              color: AppColors.primary,
+                              size: 26,
+                            ),
+                          ),
+
+                          if (count > 0)
+                            PositionedDirectional(
+                              top: 2,
+                              end: 2,
+                              child: IgnorePointer(
+                                child: Container(
+                                  constraints: const BoxConstraints(
+                                    minWidth: 17,
+                                    minHeight: 17,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 2,
+                                  ),
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.gold,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Text(
+                                    count > 99 ? '99+' : '$count',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: AppColors.darkBurgundy,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
               ),
               body: body,
             ),
